@@ -1,0 +1,2664 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>舞台音效九宮格控制台 — 上場・剩1分鐘・退場</title>
+  <meta name="description" content="3×3 九宮格分頁、本機音檔與 YouTube 舞台音效控制台，支援上場、剩1分鐘、退場分區、自訂標題、內嵌網頁捲動位置記憶與重設時間點精準播放。" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316191d'/%3E%3Crect x='5' y='5' width='6' height='6' rx='1.5' fill='%2334a874'/%3E%3Crect x='13' y='5' width='6' height='6' rx='1.5' fill='%2334a874'/%3E%3Crect x='21' y='5' width='6' height='6' rx='1.5' fill='%2334a874' opacity='.4'/%3E%3Crect x='5' y='13' width='6' height='6' rx='1.5' fill='%23df922e'/%3E%3Crect x='13' y='13' width='6' height='6' rx='1.5' fill='%23df922e'/%3E%3Crect x='21' y='13' width='6' height='6' rx='1.5' fill='%23df922e' opacity='.4'/%3E%3Crect x='5' y='21' width='6' height='6' rx='1.5' fill='%23d65a47'/%3E%3Crect x='13' y='21' width='6' height='6' rx='1.5' fill='%23d65a47'/%3E%3Crect x='21' y='21' width='6' height='6' rx='1.5' fill='%23d65a47'/%3E%3C/svg%3E" />
+  <style>
+    /* ============================================================
+       Design System — Always-Dark Studio Console (Full-Height Grid)
+       ============================================================ */
+    :root {
+      --bg-canvas: #0f1114;
+      --bg-row: #14171b;
+      --bg-rail: #191d23;
+      --bg-pane: #1c2026;
+      --bg-pane-header: #21262d;
+      --bg-well: #0c0e11;
+      --bg-hover: #2c333e;
+      --bg-input: #121519;
+
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.15);
+      --border-focus: #e2a43b;
+
+      --text-primary: #eef1f5;
+      --text-secondary: #98a2b3;
+      --text-muted: #667085;
+
+      /* Stage Cue Phase Indicators */
+      --cue-enter: #34a874;
+      --cue-enter-soft: rgba(52, 168, 116, 0.14);
+      --cue-warn: #df922e;
+      --cue-warn-soft: rgba(223, 146, 46, 0.14);
+      --cue-exit: #d65a47;
+      --cue-exit-soft: rgba(214, 90, 71, 0.14);
+
+      /* Controls */
+      --btn-bg: #282e37;
+      --btn-hover: #323a46;
+      --btn-text: #e5e9f0;
+
+      --play-bg: #26895c;
+      --play-hover: #2d9f6b;
+      --play-text: #ffffff;
+      --playing-bg: #c9563c;
+      --playing-hover: #db6449;
+      --playing-text: #ffffff;
+
+      --tooltip-bg: #eef1f5;
+      --tooltip-text: #111316;
+
+      --shadow-pane: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      --shadow-modal: 0 24px 60px rgba(0, 0, 0, 0.65);
+
+      --radius-sm: 5px;
+      --radius-md: 8px;
+      --radius-lg: 10px;
+
+      --font-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.4;
+      color-scheme: dark;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* ============================================================
+       Full-Height Shell — Board on Left/Center + Vertical Reset Rail on Top-Right
+       Zero top chrome so 100% of viewport height goes to the 3×3 grid.
+       ============================================================ */
+    .app-shell {
+      display: flex;
+      flex-direction: row;
+      height: 100vh;
+      min-height: 680px;
+      width: 100%;
+      padding: 6px;
+      gap: 6px;
+      overflow: hidden;
+    }
+
+    .board {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    /* Each Row: Vertical Left Group Rail + 3 Equal-Width Panes */
+    .stage-row {
+      display: flex;
+      flex-direction: row;
+      min-width: 0;
+      min-height: 0;
+      background: var(--bg-row);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 5px;
+      gap: 6px;
+    }
+
+    .stage-row-rail {
+      position: relative;
+      flex: 0 0 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-md);
+      background: var(--bg-rail);
+      border: 1px solid var(--border-subtle);
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .row-cue-bar {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+    }
+
+    .stage-row[data-row="0"] .row-cue-bar { background: var(--cue-enter); }
+    .stage-row[data-row="1"] .row-cue-bar { background: var(--cue-warn); }
+    .stage-row[data-row="2"] .row-cue-bar { background: var(--cue-exit); }
+
+    .stage-row-heading {
+      margin: 0;
+      padding: 6px 0 6px 3px;
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: var(--text-primary);
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .stage-row-grid {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    /* Right Utility Rail — Vertical "恢復預設" anchored at top-right */
+    .right-rail {
+      flex: 0 0 32px;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-start;
+    }
+
+    .btn-reset-vertical {
+      appearance: none;
+      width: 100%;
+      padding: 12px 4px;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      background: var(--bg-pane-header);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      letter-spacing: 0.18em;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: var(--shadow-pane);
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-reset-vertical:hover {
+      background: var(--btn-hover);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .btn-reset-vertical:focus-visible {
+      outline: 2px solid var(--border-focus);
+      outline-offset: 1px;
+    }
+
+    /* Floating zero-height save status toast */
+    .save-toast {
+      position: fixed;
+      right: 44px;
+      bottom: 12px;
+      z-index: 40;
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      background: rgba(24, 29, 36, 0.94);
+      border: 1px solid rgba(52, 168, 116, 0.4);
+      color: var(--cue-enter);
+      font-size: 12px;
+      font-weight: 600;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .save-toast.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Floating dismissible notice shown ONLY when opened via file:// */
+    .protocol-banner {
+      position: fixed;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      z-index: 60;
+      max-width: min(760px, calc(100vw - 28px));
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+      background: rgba(25, 29, 35, 0.96);
+      border: 1px solid rgba(223, 146, 46, 0.55);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      color: var(--text-primary);
+      font-size: 12px;
+    }
+
+    .protocol-banner.is-visible {
+      display: flex;
+    }
+
+    .protocol-banner code {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--bg-well);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .protocol-banner-close {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 16px;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .protocol-banner-close:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    /* ============================================================
+       Split Pane Card
+       ============================================================ */
+    .pane {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      background: var(--bg-pane);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-pane);
+      overflow: hidden;
+      transition: border-color 0.15s ease;
+    }
+
+    .pane:hover {
+      border-color: var(--border-strong);
+    }
+
+    .pane-header {
+      position: relative;
+      flex: 0 0 34px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 6px 0 9px;
+      background: var(--bg-pane-header);
+      border-bottom: 1px solid var(--border-subtle);
+      z-index: 4;
+    }
+
+    .pane-title-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      height: 24px;
+    }
+
+    .pane-title {
+      display: block;
+      width: 100%;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+      user-select: none;
+      padding: 2px 6px;
+      margin-left: -6px;
+      border-radius: 4px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .pane-title:hover {
+      background: var(--bg-hover);
+    }
+
+    .pane-title.is-placeholder {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .pane-title-input {
+      width: 100%;
+      height: 24px;
+      padding: 1px 7px;
+      border: 1px solid var(--border-focus);
+      border-radius: 4px;
+      background: var(--bg-input);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .title-hint-toast {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      z-index: 30;
+      padding: 4px 9px;
+      border-radius: var(--radius-sm);
+      background: var(--tooltip-bg);
+      color: var(--tooltip-text);
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+      opacity: 0;
+      transform: translateY(-3px);
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+
+    .title-hint-toast.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .pane-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .btn-change-url {
+      appearance: none;
+      border: 1px solid var(--border-subtle);
+      background: var(--btn-bg);
+      color: var(--btn-text);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-change-url:hover {
+      background: var(--btn-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn-change-url:focus-visible {
+      outline: 2px solid var(--border-focus);
+      outline-offset: 1px;
+    }
+
+    .btn-open-ext {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 23px;
+      height: 23px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      border-radius: var(--radius-sm);
+      text-decoration: none;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-open-ext:hover {
+      background: var(--btn-hover);
+      color: var(--text-primary);
+      border-color: var(--border-subtle);
+    }
+
+    /* ============================================================
+       Pane Body Variants: Empty / Webpage / YouTube / Audio Pad
+       ============================================================ */
+    .pane-body {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-well);
+      overflow: hidden;
+    }
+
+    .empty-state {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 16px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .empty-state-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px dashed var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      color: var(--text-muted);
+    }
+
+    .empty-state-label {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .btn-empty-set {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--btn-bg);
+      color: var(--btn-text);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn-empty-set:hover {
+      background: var(--btn-hover);
+    }
+
+    /* Scrollable Webpage Container */
+    .web-scroll-viewport {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      overflow-y: auto;
+      overflow-x: hidden;
+      overscroll-behavior: contain;
+      background: #ffffff;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(128, 138, 152, 0.55) transparent;
+    }
+
+    .web-scroll-viewport::-webkit-scrollbar {
+      width: 7px;
+    }
+
+    .web-scroll-viewport::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.08);
+    }
+
+    .web-scroll-viewport::-webkit-scrollbar-thumb {
+      background: rgba(110, 120, 135, 0.6);
+      border-radius: 4px;
+    }
+
+    .web-scroll-viewport::-webkit-scrollbar-thumb:hover {
+      background: rgba(110, 120, 135, 0.85);
+    }
+
+    .web-iframe {
+      display: block;
+      width: 100%;
+      border: 0;
+      background: #ffffff;
+    }
+
+    /* YouTube Full-Pane Embed + 2 Prominent Bottom Controls */
+    .yt-pane-wrap,
+    .audio-pane-wrap {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .yt-pane-wrap {
+      background: #000000;
+    }
+
+    .yt-stage {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      background: #000000;
+      overflow: hidden;
+    }
+
+    .yt-stage iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+
+    .yt-error-banner {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      bottom: 8px;
+      z-index: 6;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      background: rgba(17, 19, 22, 0.92);
+      border: 1px solid rgba(214, 90, 71, 0.55);
+      color: #f8fafc;
+      font-size: 11.5px;
+      line-height: 1.45;
+      display: none;
+    }
+
+    .yt-error-banner.is-visible {
+      display: block;
+    }
+
+    /* Local / Direct Audio Pad Mode */
+    .audio-stage {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+      padding: 12px 14px;
+      background: var(--bg-well);
+    }
+
+    .audio-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .audio-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: var(--cue-enter-soft);
+      color: var(--cue-enter);
+      flex-shrink: 0;
+    }
+
+    .audio-filename {
+      flex: 1 1 auto;
+      min-width: 0;
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .audio-clock {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+
+    .audio-progress {
+      width: 100%;
+      height: 6px;
+      accent-color: var(--cue-enter);
+      cursor: pointer;
+    }
+
+    .audio-vol-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .audio-vol-slider {
+      width: 110px;
+      accent-color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .yt-controls {
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      gap: 6px;
+      padding: 6px 7px;
+      background: var(--bg-pane-header);
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .yt-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      min-height: 36px;
+      padding: 6px 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background 0.15s ease, transform 0.08s ease, border-color 0.15s ease;
+    }
+
+    .yt-btn:active {
+      transform: scale(0.985);
+    }
+
+    .yt-btn:focus-visible {
+      outline: 2px solid var(--border-focus);
+      outline-offset: 1px;
+    }
+
+    .yt-btn-play {
+      background: var(--play-bg);
+      color: var(--play-text);
+    }
+
+    .yt-btn-play:hover {
+      background: var(--play-hover);
+    }
+
+    .yt-btn-play.is-playing {
+      background: var(--playing-bg);
+      color: var(--playing-text);
+    }
+
+    .yt-btn-play.is-playing:hover {
+      background: var(--playing-hover);
+    }
+
+    .yt-btn-reset {
+      background: var(--btn-bg);
+      color: var(--btn-text);
+      border-color: var(--border-strong);
+    }
+
+    .yt-btn-reset:hover {
+      background: var(--btn-hover);
+    }
+
+    .yt-time-chip {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(0, 0, 0, 0.25);
+      color: inherit;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ============================================================
+       Accessible In-App Modal Dialogs
+       ============================================================ */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(7, 9, 12, 0.72);
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 500px;
+      background: var(--bg-pane);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-modal);
+      overflow: hidden;
+      animation: modalIn 0.14s ease-out;
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(6px) scale(0.985); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 16px;
+      background: var(--bg-pane-header);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .modal-close {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 18px;
+      line-height: 1;
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+
+    .modal-close:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .modal-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .modal-context {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .modal-label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 5px;
+    }
+
+    .modal-input {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .modal-input:focus {
+      border-color: var(--border-focus);
+    }
+
+    .modal-hint {
+      font-size: 12px;
+      color: var(--text-secondary);
+      min-height: 18px;
+      line-height: 1.45;
+    }
+
+    .modal-hint.is-yt {
+      color: var(--cue-enter);
+      font-weight: 600;
+    }
+
+    .modal-hint.is-warn {
+      color: var(--cue-warn);
+      font-weight: 500;
+    }
+
+    .modal-hint.is-error {
+      color: var(--cue-exit);
+      font-weight: 600;
+    }
+
+    .modal-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin: 2px 0;
+    }
+
+    .modal-divider::before,
+    .modal-divider::after {
+      content: "";
+      flex: 1 1 auto;
+      height: 1px;
+      background: var(--border-subtle);
+    }
+
+    .local-audio-picker {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px dashed var(--border-strong);
+      background: var(--bg-input);
+    }
+
+    .local-audio-desc {
+      font-size: 12px;
+      color: var(--text-secondary);
+      min-width: 0;
+    }
+
+    .local-audio-desc strong {
+      color: var(--text-primary);
+      display: block;
+      font-size: 12.5px;
+      margin-bottom: 2px;
+    }
+
+    .modal-quick-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .modal-chip-btn {
+      appearance: none;
+      border: 1px solid var(--border-subtle);
+      background: var(--btn-bg);
+      color: var(--btn-text);
+      font-family: inherit;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+
+    .modal-chip-btn:hover {
+      background: var(--btn-hover);
+      border-color: var(--border-strong);
+    }
+
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 16px;
+      background: var(--bg-pane-header);
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .modal-footer-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    .btn-modal {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--btn-bg);
+      color: var(--btn-text);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+
+    .btn-modal:hover {
+      background: var(--btn-hover);
+    }
+
+    .btn-modal-primary {
+      background: var(--play-bg);
+      border-color: transparent;
+      color: #ffffff;
+    }
+
+    .btn-modal-primary:hover {
+      background: var(--play-hover);
+    }
+
+    .btn-modal-danger {
+      background: transparent;
+      border-color: var(--cue-exit);
+      color: var(--cue-exit);
+    }
+
+    .btn-modal-danger:hover {
+      background: var(--cue-exit-soft);
+    }
+
+    /* ============================================================
+       Responsive Breakpoints
+       ============================================================ */
+    @media (max-width: 900px) {
+      .yt-btn {
+        font-size: 11.5px;
+        padding: 5px 6px;
+        gap: 4px;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .app-shell {
+        height: auto;
+        min-height: 100vh;
+        overflow: visible;
+      }
+      .board {
+        grid-template-rows: auto;
+        gap: 10px;
+      }
+      .stage-row-grid {
+        grid-template-columns: 1fr;
+      }
+      .pane {
+        height: 290px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1 class="sr-only">舞台音效九宮格控制台</h1>
+
+  <div class="app-shell">
+    <main id="board" class="board" aria-label="3×3 舞台音效分割視窗"></main>
+
+    <aside class="right-rail" aria-label="控制台操作">
+      <button id="btn-reset-defaults" type="button" class="btn-reset-vertical" title="將所有視窗還原為預設配置">恢復預設</button>
+    </aside>
+  </div>
+
+  <div id="save-toast" class="save-toast" role="status" aria-live="polite"></div>
+
+  <div id="protocol-banner" class="protocol-banner" role="alert">
+    <div>
+      <strong>偵測到本機檔案（<code>file://</code>）開啟：</strong>
+      YouTube 需透過 <code>http://</code> 或 <code>https://</code> 才能正常嵌入（避免錯誤 153）。請改用隨附啟動腳本開啟。
+    </div>
+    <button id="protocol-banner-close" type="button" class="protocol-banner-close" aria-label="關閉提示">&times;</button>
+  </div>
+
+  <!-- Modal: Change URL / Pick Local Audio -->
+  <div id="url-modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="url-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="url-modal-title" class="modal-title">變更網頁／音效來源</h2>
+        <button id="url-modal-close" type="button" class="modal-close" aria-label="關閉">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="url-modal-context" class="modal-context"></div>
+        <div>
+          <label for="url-modal-input" class="modal-label">網頁、YouTube 或直接音檔（.mp3 / .wav）網址</label>
+          <input id="url-modal-input" class="modal-input" type="text" placeholder="https://..." autocomplete="off" spellcheck="false" />
+        </div>
+        <div id="url-modal-hint" class="modal-hint"></div>
+
+        <div class="modal-divider">或改用本機音效檔（免網路、不被網站阻擋）</div>
+        <div class="local-audio-picker">
+          <div class="local-audio-desc">
+            <strong>選擇本機 MP3 / WAV / OGG / M4A</strong>
+            <span id="local-audio-status">會儲存在瀏覽器本機資料庫，下次開啟自動還原</span>
+          </div>
+          <input id="local-audio-file-input" type="file" accept="audio/*" hidden />
+          <button id="btn-pick-local-audio" type="button" class="btn-modal">選擇音檔</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="url-modal-clear" type="button" class="btn-modal btn-modal-danger">清空視窗</button>
+        <div class="modal-footer-right">
+          <button id="url-modal-cancel" type="button" class="btn-modal">取消</button>
+          <button id="url-modal-submit" type="button" class="btn-modal btn-modal-primary">套用網址</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Change Reset Timestamp -->
+  <div id="time-modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="time-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="time-modal-title" class="modal-title">變更重設時間點</h2>
+        <button id="time-modal-close" type="button" class="modal-close" aria-label="關閉">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="time-modal-context" class="modal-context"></div>
+        <div>
+          <label for="time-modal-input" class="modal-label">輸入秒數或時間格式（例如 73、1:13、1m13s）</label>
+          <input id="time-modal-input" class="modal-input" type="text" placeholder="例如 73 或 1:13" autocomplete="off" spellcheck="false" />
+        </div>
+        <div class="modal-quick-row">
+          <button id="time-modal-use-current" type="button" class="modal-chip-btn">帶入目前播放位置</button>
+          <button id="time-modal-zero" type="button" class="modal-chip-btn">設為開頭 (00:00)</button>
+        </div>
+        <div id="time-modal-hint" class="modal-hint"></div>
+      </div>
+      <div class="modal-footer">
+        <div class="modal-footer-right">
+          <button id="time-modal-cancel" type="button" class="btn-modal">取消</button>
+          <button id="time-modal-submit" type="button" class="btn-modal btn-modal-primary">套用時間點</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Confirm Reset Defaults -->
+  <div id="confirm-modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="confirm-modal-title" class="modal-title">恢復預設配置</h2>
+        <button id="confirm-modal-close" type="button" class="modal-close" aria-label="關閉">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-context">確定要將全部 9 個分割視窗的標題、網址、本機音檔、捲動位置與重設時間點恢復為初始預設值嗎？</div>
+      </div>
+      <div class="modal-footer">
+        <div class="modal-footer-right">
+          <button id="confirm-modal-cancel" type="button" class="btn-modal">取消</button>
+          <button id="confirm-modal-submit" type="button" class="btn-modal btn-modal-danger">確認恢復預設</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ============================================================
+         1. Configuration & Default 3×3 Stage Layout
+         ============================================================ */
+      const ROW_TITLES = ['上場', '剩1分鐘', '退場'];
+      const STORAGE_KEY = 'stage_soundboard_state_v1';
+      const COOKIE_PREFIX = 'stage_sb_v1_';
+      const COOKIE_CHUNK_SIZE = 3400;
+      const AUDIO_DB_NAME = 'stage_soundboard_audio_v1';
+      const AUDIO_STORE_NAME = 'audio_blobs';
+      const INITIAL_IFRAME_HEIGHT = 2600;
+      const MAX_IFRAME_HEIGHT = 12000;
+      const KNOWN_FRAME_BLOCKING_HOSTS = ['memes.tw', 'elevenlabs.io'];
+
+      function createDefaultPanes() {
+        return [
+          // Row 1: 上場
+          {
+            title: 'Circle of Life',
+            url: 'https://memes.tw/sound?q=%E7%8D%85%E5%AD%90%E7%8E%8B%E7%89%87%E9%A0%AD',
+            scrollTop: 0,
+            resetTime: 0,
+            localAudioName: ''
+          },
+          {
+            title: 'Dejavu',
+            url: 'https://memes.tw/sound?q=DEJA%20VU%20%E9%A0%AD%E6%96%87%E5%AD%97D',
+            scrollTop: 0,
+            resetTime: 0,
+            localAudioName: ''
+          },
+          {
+            title: '',
+            url: '',
+            scrollTop: 0,
+            resetTime: 0,
+            localAudioName: ''
+          },
+          // Row 2: 剩1分鐘
+          {
+            title: '網咖快到囉',
+            url: 'https://memes.tw/sound/915',
+            scrollTop: 0,
+            resetTime: 0,
+            localAudioName: ''
+          },
+          {
+            title: '叮',
+            url: 'https://elevenlabs.io/sound-effects/ding',
+            scrollTop: 0,
+            resetTime: 0,
+            localAudioName: ''
+          },
+          {
+            title: '',
+            url: '',
+            scrollTop: 0,
+            resetTime: 0,
+            localAudioName: ''
+          },
+          // Row 3: 退場
+          {
+            title: 'JOJO 未完待續',
+            url: 'https://memes.tw/sound?q=JoJo%20%E6%9C%AA%E5%AE%8C%E5%BE%85%E7%BA%8C%20To%20be%20Continued',
+            scrollTop: 0,
+            resetTime: 0,
+            localAudioName: ''
+          },
+          {
+            title: '烏龍派出所',
+            url: 'https://youtu.be/udUy5BWlBe0?si=zAUbOHYphbHZAoLa',
+            scrollTop: 0,
+            resetTime: 0,
+            localAudioName: ''
+          },
+          {
+            title: '統神歌劇 你從桃園新竹',
+            url: 'https://youtu.be/dRq4r7VtPjY?t=73',
+            scrollTop: 0,
+            resetTime: 73,
+            localAudioName: ''
+          }
+        ];
+      }
+
+      /* ============================================================
+         2. IndexedDB Store for Local Audio Files
+         ============================================================ */
+      function openAudioDb() {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) {
+            reject(new Error('IndexedDB unavailable'));
+            return;
+          }
+          const req = window.indexedDB.open(AUDIO_DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(AUDIO_STORE_NAME)) {
+              db.createObjectStore(AUDIO_STORE_NAME);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function saveLocalAudioBlob(index, file) {
+        const db = await openAudioDb();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(AUDIO_STORE_NAME, 'readwrite');
+          tx.objectStore(AUDIO_STORE_NAME).put(file, `pane-${index}`);
+          tx.oncomplete = () => { db.close(); resolve(); };
+          tx.onerror = () => { db.close(); reject(tx.error); };
+        });
+      }
+
+      async function loadLocalAudioBlob(index) {
+        const db = await openAudioDb();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(AUDIO_STORE_NAME, 'readonly');
+          const req = tx.objectStore(AUDIO_STORE_NAME).get(`pane-${index}`);
+          req.onsuccess = () => { db.close(); resolve(req.result || null); };
+          req.onerror = () => { db.close(); reject(req.error); };
+        });
+      }
+
+      async function deleteLocalAudioBlob(index) {
+        try {
+          const db = await openAudioDb();
+          await new Promise((resolve) => {
+            const tx = db.transaction(AUDIO_STORE_NAME, 'readwrite');
+            tx.objectStore(AUDIO_STORE_NAME).delete(`pane-${index}`);
+            tx.oncomplete = () => { db.close(); resolve(); };
+            tx.onerror = () => { db.close(); resolve(); };
+          });
+        } catch (_) {}
+      }
+
+      async function clearAllLocalAudioBlobs() {
+        try {
+          const db = await openAudioDb();
+          await new Promise((resolve) => {
+            const tx = db.transaction(AUDIO_STORE_NAME, 'readwrite');
+            tx.objectStore(AUDIO_STORE_NAME).clear();
+            tx.oncomplete = () => { db.close(); resolve(); };
+            tx.onerror = () => { db.close(); resolve(); };
+          });
+        } catch (_) {}
+      }
+
+      /* ============================================================
+         3. URL & Timestamp Parsing Helpers
+         ============================================================ */
+      function parseTimestamp(raw) {
+        if (raw === null || raw === undefined) return null;
+        const str = String(raw).trim().toLowerCase();
+        if (!str) return null;
+
+        if (/^\d+(\.\d+)?s?$/.test(str)) {
+          return Math.max(0, Math.floor(parseFloat(str)));
+        }
+
+        if (/^\d+:\d{1,2}(:\d{1,2})?$/.test(str)) {
+          const parts = str.split(':').map(Number);
+          if (parts.some(Number.isNaN)) return null;
+          if (parts.length === 2) return parts[0] * 60 + parts[1];
+          if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+        }
+
+        const unitMatch = str.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/);
+        if (unitMatch && (unitMatch[1] || unitMatch[2] || unitMatch[3])) {
+          const h = parseInt(unitMatch[1] || '0', 10);
+          const m = parseInt(unitMatch[2] || '0', 10);
+          const s = parseInt(unitMatch[3] || '0', 10);
+          return h * 3600 + m * 60 + s;
+        }
+
+        return null;
+      }
+
+      function formatTimestamp(totalSeconds) {
+        const sec = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+        const h = Math.floor(sec / 3600);
+        const m = Math.floor((sec % 3600) / 60);
+        const s = sec % 60;
+        const pad = (n) => String(n).padStart(2, '0');
+        return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+      }
+
+      function normalizeInputUrl(raw) {
+        const trimmed = String(raw || '').trim();
+        if (!trimmed) return { ok: true, url: '' };
+        const withProto = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(trimmed)
+          ? trimmed
+          : 'https://' + trimmed;
+        try {
+          const parsed = new URL(withProto);
+          if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+            return { ok: false, error: '僅支援 http:// 或 https:// 網址' };
+          }
+          return { ok: true, url: parsed.toString() };
+        } catch (_) {
+          return { ok: false, error: '網址格式不正確，請重新檢查' };
+        }
+      }
+
+      function isDirectAudioUrl(rawUrl) {
+        if (!rawUrl) return false;
+        try {
+          const parsed = new URL(rawUrl);
+          return /\.(mp3|wav|ogg|m4a|aac|flac|opus|weba)(\?.*)?$/i.test(parsed.pathname);
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function isKnownFrameBlockedHost(rawUrl) {
+        if (!rawUrl) return false;
+        try {
+          const host = new URL(rawUrl).hostname.replace(/^www\./, '').toLowerCase();
+          return KNOWN_FRAME_BLOCKING_HOSTS.some((d) => host === d || host.endsWith('.' + d));
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function parseYouTubeUrl(rawUrl) {
+        if (!rawUrl) return null;
+        let parsed;
+        try {
+          parsed = new URL(rawUrl);
+        } catch (_) {
+          return null;
+        }
+
+        const host = parsed.hostname.replace(/^www\./, '').toLowerCase();
+        const pathParts = parsed.pathname.split('/').filter(Boolean);
+        let videoId = null;
+
+        if (host === 'youtu.be') {
+          videoId = pathParts[0] || null;
+        } else if (
+          host === 'youtube.com' ||
+          host === 'm.youtube.com' ||
+          host === 'music.youtube.com' ||
+          host === 'youtube-nocookie.com'
+        ) {
+          if (parsed.pathname === '/watch') {
+            videoId = parsed.searchParams.get('v');
+          } else if (
+            pathParts.length >= 2 &&
+            (pathParts[0] === 'embed' || pathParts[0] === 'shorts' || pathParts[0] === 'live' || pathParts[0] === 'v')
+          ) {
+            videoId = pathParts[1];
+          }
+        }
+
+        if (!videoId || !/^[a-zA-Z0-9_-]{6,20}$/.test(videoId)) {
+          return null;
+        }
+
+        let startParam =
+          parsed.searchParams.get('t') ||
+          parsed.searchParams.get('start') ||
+          parsed.searchParams.get('time_continue');
+
+        if (!startParam && parsed.hash) {
+          const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ''));
+          startParam = hashParams.get('t') || hashParams.get('start');
+          if (!startParam && /^#t=/.test(parsed.hash)) {
+            startParam = parsed.hash.slice(3);
+          }
+        }
+
+        const startSeconds = startParam !== null ? parseTimestamp(startParam) : null;
+        return { videoId, startSeconds };
+      }
+
+      /* ============================================================
+         4. Persistence (localStorage + document.cookie mirror)
+         ============================================================ */
+      let saveToastTimer = null;
+
+      function writeCookieState(jsonStr) {
+        try {
+          const encoded = encodeURIComponent(jsonStr);
+          const count = Math.ceil(encoded.length / COOKIE_CHUNK_SIZE);
+          const attrs = '; path=/; max-age=31536000; SameSite=Lax';
+          document.cookie = `${COOKIE_PREFIX}n=${count}${attrs}`;
+          for (let i = 0; i < count; i++) {
+            const slice = encoded.slice(i * COOKIE_CHUNK_SIZE, (i + 1) * COOKIE_CHUNK_SIZE);
+            document.cookie = `${COOKIE_PREFIX}c${i}=${slice}${attrs}`;
+          }
+          for (let i = count; i < 6; i++) {
+            document.cookie = `${COOKIE_PREFIX}c${i}=; path=/; max-age=0; SameSite=Lax`;
+          }
+        } catch (_) {}
+      }
+
+      function readCookieState() {
+        try {
+          const pairs = document.cookie ? document.cookie.split('; ') : [];
+          const map = {};
+          for (const pair of pairs) {
+            const idx = pair.indexOf('=');
+            if (idx > 0) map[pair.slice(0, idx)] = pair.slice(idx + 1);
+          }
+          const count = parseInt(map[`${COOKIE_PREFIX}n`] || '0', 10);
+          if (!count || count < 1 || count > 20) return null;
+          let joined = '';
+          for (let i = 0; i < count; i++) {
+            if (map[`${COOKIE_PREFIX}c${i}`] === undefined) return null;
+            joined += map[`${COOKIE_PREFIX}c${i}`];
+          }
+          return JSON.parse(decodeURIComponent(joined));
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function loadState() {
+        const fallback = { v: 1, panes: createDefaultPanes() };
+        let loaded = null;
+
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (raw) loaded = JSON.parse(raw);
+        } catch (_) {}
+
+        if (!loaded) {
+          loaded = readCookieState();
+        }
+
+        if (!loaded || !Array.isArray(loaded.panes) || loaded.panes.length !== 9) {
+          return fallback;
+        }
+
+        const sanitizedPanes = loaded.panes.map((item, idx) => {
+          const def = fallback.panes[idx];
+          const url = typeof item.url === 'string' ? item.url : def.url;
+          const yt = parseYouTubeUrl(url);
+          const resetTime = Number.isFinite(Number(item.resetTime))
+            ? Math.max(0, Math.floor(Number(item.resetTime)))
+            : (yt && yt.startSeconds !== null ? yt.startSeconds : 0);
+          return {
+            title: typeof item.title === 'string' ? item.title : def.title,
+            url,
+            scrollTop: Number.isFinite(Number(item.scrollTop)) ? Math.max(0, Math.round(Number(item.scrollTop))) : 0,
+            resetTime,
+            localAudioName: typeof item.localAudioName === 'string' ? item.localAudioName : ''
+          };
+        });
+
+        return { v: 1, panes: sanitizedPanes };
+      }
+
+      function flashSaveToast(message) {
+        const el = document.getElementById('save-toast');
+        if (!el) return;
+        el.textContent = message || '已儲存狀態';
+        el.classList.add('is-visible');
+        clearTimeout(saveToastTimer);
+        saveToastTimer = setTimeout(() => {
+          el.classList.remove('is-visible');
+        }, 1400);
+      }
+
+      function persistState(reasonText) {
+        const jsonStr = JSON.stringify(state);
+        try {
+          window.localStorage.setItem(STORAGE_KEY, jsonStr);
+        } catch (_) {}
+        writeCookieState(jsonStr);
+        flashSaveToast(reasonText || '已儲存狀態');
+      }
+
+      /* ============================================================
+         5. YouTube IFrame Player API Loader
+         ============================================================ */
+      let ytApiState = 'idle';
+      const ytReadyQueue = [];
+
+      function ensureYouTubeApi(callback) {
+        if (window.YT && typeof window.YT.Player === 'function') {
+          ytApiState = 'ready';
+          callback(true);
+          return;
+        }
+        if (ytApiState === 'failed') {
+          callback(false);
+          return;
+        }
+
+        ytReadyQueue.push(callback);
+        if (ytApiState === 'loading') return;
+        ytApiState = 'loading';
+
+        const prevReady = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = function () {
+          if (typeof prevReady === 'function') prevReady();
+          ytApiState = 'ready';
+          while (ytReadyQueue.length) {
+            const fn = ytReadyQueue.shift();
+            try { fn(true); } catch (_) {}
+          }
+        };
+
+        const script = document.createElement('script');
+        script.src = 'https://www.youtube.com/iframe_api';
+        script.async = true;
+        script.onerror = function () {
+          ytApiState = 'failed';
+          while (ytReadyQueue.length) {
+            const fn = ytReadyQueue.shift();
+            try { fn(false); } catch (_) {}
+          }
+        };
+        document.head.appendChild(script);
+
+        setTimeout(() => {
+          if (ytApiState === 'loading') {
+            const ok = Boolean(window.YT && typeof window.YT.Player === 'function');
+            ytApiState = ok ? 'ready' : 'failed';
+            while (ytReadyQueue.length) {
+              const fn = ytReadyQueue.shift();
+              try { fn(ok); } catch (_) {}
+            }
+          }
+        }, 5000);
+      }
+
+      function buildYouTubeEmbedSrc(videoId, startSeconds, autoplay) {
+        const params = new URLSearchParams({
+          enablejsapi: '1',
+          start: String(Math.max(0, Math.floor(startSeconds || 0))),
+          rel: '0',
+          playsinline: '1',
+          fs: '1'
+        });
+        if (autoplay) params.set('autoplay', '1');
+        if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+          params.set('origin', window.location.origin);
+        }
+        return `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?${params.toString()}`;
+      }
+
+      /* ============================================================
+         6. Application State & Per-Pane Controllers
+         ============================================================ */
+      let state = loadState();
+      const paneControllers = new Array(9).fill(null);
+
+      function destroyPaneController(index) {
+        const ctrl = paneControllers[index];
+        if (!ctrl) return;
+        if (ctrl.scrollDebounce) clearTimeout(ctrl.scrollDebounce);
+        if (ctrl.resetGuardTimer) clearTimeout(ctrl.resetGuardTimer);
+        if (ctrl.pauseFallbackTimer) clearTimeout(ctrl.pauseFallbackTimer);
+        if (ctrl.clickHintTimer) clearTimeout(ctrl.clickHintTimer);
+        if (ctrl.hintHideTimer) clearTimeout(ctrl.hintHideTimer);
+        if (ctrl.ytPlayer && typeof ctrl.ytPlayer.destroy === 'function') {
+          try { ctrl.ytPlayer.destroy(); } catch (_) {}
+        }
+        if (ctrl.audioEl) {
+          try { ctrl.audioEl.pause(); ctrl.audioEl.src = ''; } catch (_) {}
+        }
+        if (ctrl.objectUrl) {
+          try { URL.revokeObjectURL(ctrl.objectUrl); } catch (_) {}
+        }
+        paneControllers[index] = null;
+      }
+
+      /* ============================================================
+         7. Rendering Board & Individual Panes
+         ============================================================ */
+      function buildBoardSkeleton() {
+        const board = document.getElementById('board');
+        board.innerHTML = '';
+
+        for (let r = 0; r < 3; r++) {
+          const rowSection = document.createElement('section');
+          rowSection.className = 'stage-row';
+          rowSection.dataset.row = String(r);
+          rowSection.setAttribute('aria-labelledby', `row-heading-${r}`);
+
+          const rail = document.createElement('div');
+          rail.className = 'stage-row-rail';
+
+          const cueBar = document.createElement('span');
+          cueBar.className = 'row-cue-bar';
+          cueBar.setAttribute('aria-hidden', 'true');
+
+          const heading = document.createElement('h2');
+          heading.id = `row-heading-${r}`;
+          heading.className = 'stage-row-heading';
+          heading.textContent = ROW_TITLES[r];
+
+          rail.appendChild(cueBar);
+          rail.appendChild(heading);
+
+          const grid = document.createElement('div');
+          grid.className = 'stage-row-grid';
+
+          for (let c = 0; c < 3; c++) {
+            const idx = r * 3 + c;
+            const article = document.createElement('article');
+            article.className = 'pane';
+            article.id = `pane-${idx}`;
+            article.dataset.index = String(idx);
+            grid.appendChild(article);
+          }
+
+          rowSection.appendChild(rail);
+          rowSection.appendChild(grid);
+          board.appendChild(rowSection);
+        }
+
+        for (let i = 0; i < 9; i++) {
+          renderPane(i);
+        }
+      }
+
+      function renderPane(index) {
+        destroyPaneController(index);
+
+        const paneData = state.panes[index];
+        const article = document.getElementById(`pane-${index}`);
+        if (!article) return;
+
+        article.innerHTML = '';
+
+        const ctrl = {
+          index,
+          mode: 'empty',
+          clickHintTimer: null,
+          hintHideTimer: null,
+          scrollDebounce: null,
+          ytPlayer: null,
+          ytReady: false,
+          ytIframe: null,
+          audioEl: null,
+          objectUrl: null,
+          isPlaying: false,
+          pendingAutoPlay: false,
+          playStartedAt: 0,
+          enforceStartSeek: false,
+          isResettingPause: false,
+          resetGuardTimer: null,
+          pauseFallbackTimer: null,
+          playBtn: null,
+          resetBtn: null,
+          resetTimeChip: null,
+          videoId: null
+        };
+        paneControllers[index] = ctrl;
+
+        // --- Pane Top Header ---
+        const header = document.createElement('div');
+        header.className = 'pane-header';
+
+        const titleWrap = document.createElement('div');
+        titleWrap.className = 'pane-title-wrap';
+
+        const titleEl = document.createElement('span');
+        titleEl.id = `pane-title-${index}`;
+        titleEl.className = 'pane-title' + (paneData.title ? '' : ' is-placeholder');
+        titleEl.textContent = paneData.title || '未命名視窗';
+        titleEl.title = '雙擊以變更標題';
+        titleEl.setAttribute('role', 'button');
+        titleEl.setAttribute('tabindex', '0');
+
+        const hintToast = document.createElement('div');
+        hintToast.id = `pane-hint-${index}`;
+        hintToast.className = 'title-hint-toast';
+        hintToast.setAttribute('role', 'status');
+        hintToast.setAttribute('aria-live', 'polite');
+        hintToast.textContent = '雙擊以變更標題';
+
+        function hideTitleHint() {
+          clearTimeout(ctrl.clickHintTimer);
+          clearTimeout(ctrl.hintHideTimer);
+          hintToast.classList.remove('is-visible');
+        }
+
+        function showTitleHint() {
+          clearTimeout(ctrl.hintHideTimer);
+          hintToast.classList.add('is-visible');
+          ctrl.hintHideTimer = setTimeout(() => {
+            hintToast.classList.remove('is-visible');
+          }, 2000);
+        }
+
+        function enterTitleEditMode() {
+          hideTitleHint();
+          if (titleWrap.querySelector('.pane-title-input')) return;
+
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.id = `pane-title-input-${index}`;
+          input.className = 'pane-title-input';
+          input.value = paneData.title;
+          input.placeholder = '輸入視窗標題...';
+          input.maxLength = 60;
+
+          let isComposing = false;
+          let finished = false;
+
+          function finish(commit) {
+            if (finished) return;
+            finished = true;
+            if (commit) {
+              const nextTitle = input.value.trim();
+              if (nextTitle !== paneData.title) {
+                paneData.title = nextTitle;
+                persistState('已儲存標題');
+              }
+            }
+            titleEl.textContent = paneData.title || '未命名視窗';
+            titleEl.className = 'pane-title' + (paneData.title ? '' : ' is-placeholder');
+            if (input.parentNode) input.remove();
+            titleEl.style.display = '';
+          }
+
+          input.addEventListener('compositionstart', () => { isComposing = true; });
+          input.addEventListener('compositionend', () => { isComposing = false; });
+          input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !isComposing && !e.isComposing && e.keyCode !== 229) {
+              e.preventDefault();
+              finish(true);
+            } else if (e.key === 'Escape') {
+              e.preventDefault();
+              finish(false);
+            }
+          });
+          input.addEventListener('blur', () => finish(true));
+
+          titleEl.style.display = 'none';
+          titleWrap.insertBefore(input, hintToast);
+          input.focus();
+          input.select();
+        }
+
+        titleEl.addEventListener('click', (e) => {
+          if (e.detail >= 2) return;
+          clearTimeout(ctrl.clickHintTimer);
+          ctrl.clickHintTimer = setTimeout(() => { showTitleHint(); }, 210);
+        });
+
+        titleEl.addEventListener('dblclick', (e) => {
+          e.preventDefault();
+          enterTitleEditMode();
+        });
+
+        titleEl.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === 'F2') {
+            e.preventDefault();
+            enterTitleEditMode();
+          }
+        });
+
+        titleWrap.appendChild(titleEl);
+        titleWrap.appendChild(hintToast);
+
+        const headerActions = document.createElement('div');
+        headerActions.className = 'pane-header-actions';
+
+        const btnChangeUrl = document.createElement('button');
+        btnChangeUrl.type = 'button';
+        btnChangeUrl.id = `btn-change-url-${index}`;
+        btnChangeUrl.className = 'btn-change-url';
+        btnChangeUrl.textContent = '變更網頁';
+        btnChangeUrl.addEventListener('click', () => openUrlModal(index));
+        headerActions.appendChild(btnChangeUrl);
+
+        if (paneData.url) {
+          const extLink = document.createElement('a');
+          extLink.id = `btn-open-ext-${index}`;
+          extLink.className = 'btn-open-ext';
+          extLink.href = paneData.url;
+          extLink.target = '_blank';
+          extLink.rel = 'noopener noreferrer';
+          extLink.title = '在新分頁開啟網址（若網站限制內嵌可使用）';
+          extLink.setAttribute('aria-label', '在新分頁開啟網址');
+          extLink.textContent = '↗';
+          headerActions.appendChild(extLink);
+        }
+
+        header.appendChild(titleWrap);
+        header.appendChild(headerActions);
+        article.appendChild(header);
+
+        // --- Pane Body ---
+        const body = document.createElement('div');
+        body.className = 'pane-body';
+        article.appendChild(body);
+
+        if (paneData.localAudioName) {
+          ctrl.mode = 'audio';
+          renderAudioBody(body, index, ctrl, { isLocal: true, label: paneData.localAudioName });
+          return;
+        }
+
+        if (!paneData.url) {
+          ctrl.mode = 'empty';
+          renderEmptyBody(body, index);
+          return;
+        }
+
+        const ytInfo = parseYouTubeUrl(paneData.url);
+        if (ytInfo) {
+          ctrl.mode = 'youtube';
+          renderYouTubeBody(body, index, ytInfo, ctrl);
+        } else if (isDirectAudioUrl(paneData.url)) {
+          ctrl.mode = 'audio';
+          renderAudioBody(body, index, ctrl, {
+            isLocal: false,
+            src: paneData.url,
+            label: paneData.url.split('/').pop().split('?')[0] || '音訊檔案'
+          });
+        } else {
+          ctrl.mode = 'web';
+          renderWebpageBody(body, index, ctrl);
+        }
+      }
+
+      function renderEmptyBody(body, index) {
+        const wrap = document.createElement('div');
+        wrap.className = 'empty-state';
+        wrap.innerHTML = `
+          <div class="empty-state-icon" aria-hidden="true">＋</div>
+          <div class="empty-state-label">尚未設定網頁或音檔</div>
+        `;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-empty-set';
+        btn.textContent = '設定網址／音檔';
+        btn.addEventListener('click', () => openUrlModal(index));
+        wrap.appendChild(btn);
+        body.appendChild(wrap);
+      }
+
+      function renderWebpageBody(body, index, ctrl) {
+        const paneData = state.panes[index];
+
+        const viewport = document.createElement('div');
+        viewport.id = `pane-scroll-${index}`;
+        viewport.className = 'web-scroll-viewport';
+
+        let currentHeight = Math.max(INITIAL_IFRAME_HEIGHT, (paneData.scrollTop || 0) + 1200);
+        currentHeight = Math.min(currentHeight, MAX_IFRAME_HEIGHT);
+
+        const iframe = document.createElement('iframe');
+        iframe.id = `pane-iframe-${index}`;
+        iframe.className = 'web-iframe';
+        iframe.src = paneData.url;
+        iframe.title = paneData.title || `分割視窗 ${index + 1}`;
+        iframe.setAttribute('scrolling', 'no');
+        iframe.setAttribute('allow', 'autoplay; encrypted-media; fullscreen');
+        iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+        iframe.style.height = `${currentHeight}px`;
+
+        viewport.appendChild(iframe);
+        body.appendChild(viewport);
+
+        let userHasScrolled = false;
+        const markUserScrolled = () => { userHasScrolled = true; };
+        viewport.addEventListener('wheel', markUserScrolled, { passive: true });
+        viewport.addEventListener('pointerdown', markUserScrolled, { passive: true });
+        viewport.addEventListener('touchstart', markUserScrolled, { passive: true });
+
+        const targetScroll = paneData.scrollTop || 0;
+        if (targetScroll > 0) {
+          viewport.scrollTop = targetScroll;
+          requestAnimationFrame(() => {
+            if (!userHasScrolled) viewport.scrollTop = targetScroll;
+          });
+          iframe.addEventListener('load', () => {
+            if (!userHasScrolled) viewport.scrollTop = targetScroll;
+          });
+        }
+
+        viewport.addEventListener('scroll', () => {
+          const top = Math.max(0, Math.round(viewport.scrollTop));
+          if (viewport.scrollTop + viewport.clientHeight >= currentHeight - 350 && currentHeight < MAX_IFRAME_HEIGHT) {
+            currentHeight = Math.min(MAX_IFRAME_HEIGHT, currentHeight + 1600);
+            iframe.style.height = `${currentHeight}px`;
+          }
+          if (paneData.scrollTop !== top) {
+            paneData.scrollTop = top;
+            clearTimeout(ctrl.scrollDebounce);
+            ctrl.scrollDebounce = setTimeout(() => {
+              persistState('已儲存捲動位置');
+            }, 180);
+          }
+        }, { passive: true });
+      }
+
+      function renderAudioBody(body, index, ctrl, info) {
+        const paneData = state.panes[index];
+        const wrap = document.createElement('div');
+        wrap.className = 'audio-pane-wrap';
+
+        const stage = document.createElement('div');
+        stage.className = 'audio-stage';
+
+        const metaRow = document.createElement('div');
+        metaRow.className = 'audio-meta-row';
+        metaRow.innerHTML = `<span class="audio-badge">${info.isLocal ? '本機音檔' : '音訊網址'}</span>`;
+
+        const fileLabel = document.createElement('span');
+        fileLabel.className = 'audio-filename';
+        fileLabel.textContent = info.label;
+        fileLabel.title = info.label;
+
+        const clock = document.createElement('span');
+        clock.className = 'audio-clock';
+        clock.textContent = `${formatTimestamp(paneData.resetTime)} / --:--`;
+
+        metaRow.appendChild(fileLabel);
+        metaRow.appendChild(clock);
+
+        const progress = document.createElement('input');
+        progress.type = 'range';
+        progress.className = 'audio-progress';
+        progress.min = '0';
+        progress.max = '100';
+        progress.step = '0.1';
+        progress.value = '0';
+        progress.setAttribute('aria-label', '播放進度');
+
+        const volRow = document.createElement('div');
+        volRow.className = 'audio-vol-row';
+        volRow.innerHTML = '<span>音量</span>';
+        const volSlider = document.createElement('input');
+        volSlider.type = 'range';
+        volSlider.className = 'audio-vol-slider';
+        volSlider.min = '0';
+        volSlider.max = '1';
+        volSlider.step = '0.02';
+        volSlider.value = '1';
+        volSlider.setAttribute('aria-label', '音量控制');
+        volRow.appendChild(volSlider);
+
+        stage.appendChild(metaRow);
+        stage.appendChild(progress);
+        stage.appendChild(volRow);
+
+        const controls = document.createElement('div');
+        controls.className = 'yt-controls';
+
+        const playBtn = document.createElement('button');
+        playBtn.type = 'button';
+        playBtn.id = `yt-play-btn-${index}`;
+        playBtn.className = 'yt-btn yt-btn-play';
+        playBtn.innerHTML = `<span class="yt-play-icon" aria-hidden="true">▶</span><span class="yt-play-label">播放/暫停</span>`;
+
+        const resetBtn = document.createElement('button');
+        resetBtn.type = 'button';
+        resetBtn.id = `yt-reset-btn-${index}`;
+        resetBtn.className = 'yt-btn yt-btn-reset';
+        resetBtn.innerHTML = `<span>變更重設時間點</span><span class="yt-time-chip" id="yt-time-chip-${index}">${formatTimestamp(paneData.resetTime)}</span>`;
+
+        ctrl.playBtn = playBtn;
+        ctrl.resetBtn = resetBtn;
+        ctrl.resetTimeChip = resetBtn.querySelector('.yt-time-chip');
+
+        controls.appendChild(playBtn);
+        controls.appendChild(resetBtn);
+        wrap.appendChild(stage);
+        wrap.appendChild(controls);
+        body.appendChild(wrap);
+
+        const audio = new Audio();
+        audio.preload = 'metadata';
+        ctrl.audioEl = audio;
+
+        function updatePlayUi(playing) {
+          ctrl.isPlaying = playing;
+          playBtn.classList.toggle('is-playing', playing);
+          const iconEl = playBtn.querySelector('.yt-play-icon');
+          if (iconEl) iconEl.textContent = playing ? '⏸' : '▶';
+          playBtn.setAttribute('aria-pressed', playing ? 'true' : 'false');
+        }
+
+        function syncClock() {
+          const cur = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
+          const dur = Number.isFinite(audio.duration) ? audio.duration : 0;
+          clock.textContent = `${formatTimestamp(cur)} / ${dur > 0 ? formatTimestamp(dur) : '--:--'}`;
+          if (dur > 0) {
+            progress.max = String(dur);
+            progress.value = String(cur);
+          }
+        }
+
+        audio.addEventListener('loadedmetadata', () => {
+          const target = Math.min(paneData.resetTime || 0, Math.max(0, (audio.duration || 0) - 0.1));
+          if (target > 0) {
+            try { audio.currentTime = target; } catch (_) {}
+          }
+          syncClock();
+        });
+        audio.addEventListener('timeupdate', syncClock);
+        audio.addEventListener('ended', () => {
+          updatePlayUi(false);
+          try { audio.currentTime = paneData.resetTime || 0; } catch (_) {}
+          syncClock();
+        });
+        audio.addEventListener('pause', () => {
+          updatePlayUi(false);
+        });
+
+        volSlider.addEventListener('input', () => { audio.volume = Number(volSlider.value); });
+        progress.addEventListener('input', () => {
+          try { audio.currentTime = Number(progress.value); } catch (_) {}
+          syncClock();
+        });
+
+        playBtn.addEventListener('click', () => {
+          const target = paneData.resetTime || 0;
+          if (audio.paused) {
+            try { audio.currentTime = target; } catch (_) {}
+            audio.play().then(() => updatePlayUi(true)).catch(() => updatePlayUi(false));
+          } else {
+            audio.pause();
+            try { audio.currentTime = target; } catch (_) {}
+            updatePlayUi(false);
+            syncClock();
+          }
+        });
+
+        resetBtn.addEventListener('click', () => openTimeModal(index));
+
+        if (info.isLocal) {
+          loadLocalAudioBlob(index).then((blob) => {
+            if (paneControllers[index] !== ctrl) return;
+            if (!blob) {
+              fileLabel.textContent = `${info.label}（找不到音檔，請重新選擇）`;
+              return;
+            }
+            const url = URL.createObjectURL(blob);
+            ctrl.objectUrl = url;
+            audio.src = url;
+          }).catch(() => {
+            fileLabel.textContent = `${info.label}（無法讀取本機資料庫）`;
+          });
+        } else if (info.src) {
+          audio.src = info.src;
+        }
+      }
+
+      function renderYouTubeBody(body, index, ytInfo, ctrl) {
+        const paneData = state.panes[index];
+        ctrl.videoId = ytInfo.videoId;
+
+        const wrap = document.createElement('div');
+        wrap.className = 'yt-pane-wrap';
+
+        const stage = document.createElement('div');
+        stage.className = 'yt-stage';
+
+        const iframe = document.createElement('iframe');
+        iframe.id = `yt-player-${index}`;
+        iframe.title = paneData.title || 'YouTube 嵌入式影片';
+        iframe.src = buildYouTubeEmbedSrc(ytInfo.videoId, paneData.resetTime || 0, false);
+        iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+        iframe.allowFullscreen = true;
+        iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+        iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+        ctrl.ytIframe = iframe;
+
+        const errorBanner = document.createElement('div');
+        errorBanner.id = `yt-error-${index}`;
+        errorBanner.className = 'yt-error-banner';
+
+        stage.appendChild(iframe);
+        stage.appendChild(errorBanner);
+
+        const controls = document.createElement('div');
+        controls.className = 'yt-controls';
+
+        const playBtn = document.createElement('button');
+        playBtn.type = 'button';
+        playBtn.id = `yt-play-btn-${index}`;
+        playBtn.className = 'yt-btn yt-btn-play';
+        playBtn.innerHTML = `<span class="yt-play-icon" aria-hidden="true">▶</span><span class="yt-play-label">播放/暫停</span>`;
+
+        const resetBtn = document.createElement('button');
+        resetBtn.type = 'button';
+        resetBtn.id = `yt-reset-btn-${index}`;
+        resetBtn.className = 'yt-btn yt-btn-reset';
+        resetBtn.innerHTML = `<span>變更重設時間點</span><span class="yt-time-chip" id="yt-time-chip-${index}">${formatTimestamp(paneData.resetTime)}</span>`;
+
+        ctrl.playBtn = playBtn;
+        ctrl.resetBtn = resetBtn;
+        ctrl.resetTimeChip = resetBtn.querySelector('.yt-time-chip');
+
+        controls.appendChild(playBtn);
+        controls.appendChild(resetBtn);
+        wrap.appendChild(stage);
+        wrap.appendChild(controls);
+        body.appendChild(wrap);
+
+        function updatePlayButtonUi(playing) {
+          ctrl.isPlaying = playing;
+          playBtn.classList.toggle('is-playing', playing);
+          const iconEl = playBtn.querySelector('.yt-play-icon');
+          if (iconEl) iconEl.textContent = playing ? '⏸' : '▶';
+          playBtn.setAttribute('aria-pressed', playing ? 'true' : 'false');
+        }
+
+        function startResetGuard() {
+          ctrl.isResettingPause = true;
+          clearTimeout(ctrl.resetGuardTimer);
+          ctrl.resetGuardTimer = setTimeout(() => {
+            ctrl.isResettingPause = false;
+          }, 450);
+        }
+
+        function showYtError(code) {
+          let msg = `YouTube 播放錯誤（代碼 ${code}），可點擊右上角 ↗ 開啟或改換影片。`;
+          if (code === 153 || window.location.protocol === 'file:') {
+            msg = '錯誤 153：以 file:// 直接開啟時瀏覽器不會送出 HTTP Referer，YouTube 會拒絕嵌入播放。請透過啟動腳本開啟此頁。';
+          } else if (code === 101 || code === 150) {
+            msg = '此 YouTube 影片擁有者禁止外部網站嵌入播放，請點右上角 ↗ 開啟或改換其他影片。';
+          }
+          errorBanner.textContent = msg;
+          errorBanner.classList.add('is-visible');
+        }
+
+        playBtn.addEventListener('click', () => {
+          const target = paneData.resetTime || 0;
+
+          if (!ctrl.isPlaying) {
+            clearTimeout(ctrl.resetGuardTimer);
+            clearTimeout(ctrl.pauseFallbackTimer);
+            ctrl.isResettingPause = false;
+            ctrl.playStartedAt = Date.now();
+            ctrl.enforceStartSeek = true;
+            updatePlayButtonUi(true);
+
+            if (ctrl.ytPlayer && ctrl.ytReady) {
+              ctrl.pendingAutoPlay = false;
+              try {
+                ctrl.ytPlayer.seekTo(target, true);
+                ctrl.ytPlayer.playVideo();
+              } catch (_) {}
+            } else if (ytApiState === 'failed') {
+              iframe.src = buildYouTubeEmbedSrc(ctrl.videoId, target, true);
+            } else {
+              ctrl.pendingAutoPlay = true;
+            }
+          } else {
+            ctrl.pendingAutoPlay = false;
+            ctrl.enforceStartSeek = false;
+            startResetGuard();
+            updatePlayButtonUi(false);
+
+            if (ctrl.ytPlayer && ctrl.ytReady) {
+              try {
+                ctrl.ytPlayer.pauseVideo();
+                clearTimeout(ctrl.pauseFallbackTimer);
+                ctrl.pauseFallbackTimer = setTimeout(() => {
+                  try {
+                    ctrl.ytPlayer.seekTo(target, true);
+                    ctrl.ytPlayer.pauseVideo();
+                  } catch (_) {}
+                }, 120);
+              } catch (_) {}
+            } else {
+              sendFallbackYtCommand(iframe, 'pauseVideo', []);
+              sendFallbackYtCommand(iframe, 'seekTo', [target, true]);
+              iframe.src = buildYouTubeEmbedSrc(ctrl.videoId, target, false);
+            }
+          }
+        });
+
+        resetBtn.addEventListener('click', () => openTimeModal(index));
+
+        ensureYouTubeApi((available) => {
+          if (paneControllers[index] !== ctrl) return;
+          if (!available) {
+            if (ctrl.pendingAutoPlay) {
+              ctrl.pendingAutoPlay = false;
+              iframe.src = buildYouTubeEmbedSrc(ctrl.videoId, paneData.resetTime || 0, true);
+            }
+            return;
+          }
+
+          try {
+            ctrl.ytPlayer = new window.YT.Player(iframe, {
+              events: {
+                onReady: (ev) => {
+                  if (paneControllers[index] !== ctrl) return;
+                  ctrl.ytReady = true;
+                  errorBanner.classList.remove('is-visible');
+                  if (ctrl.pendingAutoPlay) {
+                    ctrl.pendingAutoPlay = false;
+                    const target = paneData.resetTime || 0;
+                    ctrl.playStartedAt = Date.now();
+                    ctrl.enforceStartSeek = true;
+                    try {
+                      ev.target.seekTo(target, true);
+                      ev.target.playVideo();
+                    } catch (_) {}
+                  }
+                },
+                onStateChange: (ev) => {
+                  if (paneControllers[index] !== ctrl) return;
+                  const YTState = window.YT.PlayerState;
+                  const target = paneData.resetTime || 0;
+
+                  if (ev.data === YTState.PLAYING) {
+                    errorBanner.classList.remove('is-visible');
+                    if (ctrl.isResettingPause) {
+                      try { ev.target.pauseVideo(); } catch (_) {}
+                      updatePlayButtonUi(false);
+                      return;
+                    }
+                    if (ctrl.enforceStartSeek) {
+                      ctrl.enforceStartSeek = false;
+                      try {
+                        const cur = typeof ev.target.getCurrentTime === 'function'
+                          ? ev.target.getCurrentTime()
+                          : target;
+                        if (Math.abs(cur - target) > 1.5) {
+                          ev.target.seekTo(target, true);
+                        }
+                      } catch (_) {}
+                    }
+                    updatePlayButtonUi(true);
+                  } else if (ev.data === YTState.PAUSED) {
+                    ctrl.enforceStartSeek = false;
+                    updatePlayButtonUi(false);
+                    clearTimeout(ctrl.pauseFallbackTimer);
+                    try {
+                      const cur = typeof ev.target.getCurrentTime === 'function'
+                        ? ev.target.getCurrentTime()
+                        : -1;
+                      if (Math.abs(cur - target) > 0.6) {
+                        startResetGuard();
+                        ev.target.seekTo(target, true);
+                      }
+                    } catch (_) {}
+                  } else if (ev.data === YTState.ENDED) {
+                    ctrl.enforceStartSeek = false;
+                    updatePlayButtonUi(false);
+                    startResetGuard();
+                    try {
+                      ev.target.seekTo(target, true);
+                      ev.target.pauseVideo();
+                    } catch (_) {}
+                  } else if (ev.data === YTState.CUED || ev.data === YTState.UNSTARTED) {
+                    if (Date.now() - ctrl.playStartedAt > 1200) {
+                      updatePlayButtonUi(false);
+                    }
+                  }
+                },
+                onError: (ev) => {
+                  if (paneControllers[index] !== ctrl) return;
+                  ctrl.pendingAutoPlay = false;
+                  ctrl.enforceStartSeek = false;
+                  updatePlayButtonUi(false);
+                  showYtError(ev && ev.data);
+                }
+              }
+            });
+          } catch (_) {}
+        });
+      }
+
+      function sendFallbackYtCommand(iframe, func, args) {
+        try {
+          iframe.contentWindow.postMessage(
+            JSON.stringify({ event: 'command', func, args: args || [] }),
+            '*'
+          );
+        } catch (_) {}
+      }
+
+      /* ============================================================
+         8. Modals: Change URL / Local Audio / Reset Time / Confirm Reset
+         ============================================================ */
+      let activeModalPaneIndex = -1;
+
+      const urlBackdrop = document.getElementById('url-modal-backdrop');
+      const urlContext = document.getElementById('url-modal-context');
+      const urlInput = document.getElementById('url-modal-input');
+      const urlHint = document.getElementById('url-modal-hint');
+      const urlClearBtn = document.getElementById('url-modal-clear');
+      const localAudioInput = document.getElementById('local-audio-file-input');
+      const localAudioStatus = document.getElementById('local-audio-status');
+      let urlInputComposing = false;
+
+      function updateUrlPreviewHint() {
+        const val = urlInput.value.trim();
+        urlHint.className = 'modal-hint';
+        if (!val) {
+          urlHint.textContent = '留空並套用將清空此分割視窗。';
+          return;
+        }
+        const norm = normalizeInputUrl(val);
+        if (!norm.ok) {
+          urlHint.textContent = norm.error;
+          urlHint.classList.add('is-error');
+          return;
+        }
+        const yt = parseYouTubeUrl(norm.url);
+        if (yt) {
+          urlHint.classList.add('is-yt');
+          if (yt.startSeconds !== null) {
+            urlHint.textContent = `✓ 偵測為 YouTube 影片 — 自動設定重設時間點為 ${formatTimestamp(yt.startSeconds)}（${yt.startSeconds} 秒）`;
+          } else {
+            urlHint.textContent = '✓ 偵測為 YouTube 影片 — 將以全視窗嵌入式播放器開啟';
+          }
+        } else if (isDirectAudioUrl(norm.url)) {
+          urlHint.classList.add('is-yt');
+          urlHint.textContent = '✓ 偵測為直接音訊連結 — 將啟用音效播放器與重設時間點控制';
+        } else if (isKnownFrameBlockedHost(norm.url)) {
+          urlHint.classList.add('is-warn');
+          urlHint.textContent = '⚠ 此網域設定了禁止跨站內嵌安全標頭，一般瀏覽器會顯示拒絕連線；建議改貼 YouTube 連結或改選下方本機音檔。';
+        } else {
+          urlHint.textContent = '將以內嵌網頁呈現，並自動記憶滾輪捲動位置。';
+        }
+      }
+
+      function openUrlModal(index) {
+        activeModalPaneIndex = index;
+        const pane = state.panes[index];
+        const rowTitle = ROW_TITLES[Math.floor(index / 3)];
+        const colNum = (index % 3) + 1;
+        urlContext.textContent = `${rowTitle} · 第 ${colNum} 格 — ${pane.title || '未命名視窗'}`;
+        urlInput.value = pane.url || '';
+        urlClearBtn.style.visibility = (pane.url || pane.localAudioName) ? 'visible' : 'hidden';
+        localAudioStatus.textContent = pane.localAudioName
+          ? `目前使用本機音檔：${pane.localAudioName}`
+          : '會儲存在瀏覽器本機資料庫，下次開啟自動還原';
+        updateUrlPreviewHint();
+        urlBackdrop.classList.add('is-open');
+        requestAnimationFrame(() => {
+          urlInput.focus();
+          urlInput.select();
+        });
+      }
+
+      function closeUrlModal() {
+        urlBackdrop.classList.remove('is-open');
+        activeModalPaneIndex = -1;
+      }
+
+      async function submitUrlModal(forceClear) {
+        if (activeModalPaneIndex < 0) return;
+        const index = activeModalPaneIndex;
+        const pane = state.panes[index];
+        const raw = forceClear ? '' : urlInput.value.trim();
+
+        const norm = normalizeInputUrl(raw);
+        if (!norm.ok) {
+          urlHint.textContent = norm.error;
+          urlHint.className = 'modal-hint is-error';
+          urlInput.focus();
+          return;
+        }
+
+        const prevUrl = pane.url;
+        const prevYt = parseYouTubeUrl(prevUrl);
+        const nextUrl = norm.url;
+        const nextYt = parseYouTubeUrl(nextUrl);
+
+        if (pane.localAudioName) {
+          pane.localAudioName = '';
+          await deleteLocalAudioBlob(index);
+        }
+
+        pane.url = nextUrl;
+
+        if (!nextUrl) {
+          pane.scrollTop = 0;
+          pane.resetTime = 0;
+        } else if (nextYt) {
+          pane.scrollTop = 0;
+          if (nextYt.startSeconds !== null) {
+            pane.resetTime = nextYt.startSeconds;
+          } else if (!prevYt || prevYt.videoId !== nextYt.videoId) {
+            pane.resetTime = 0;
+          }
+        } else if (nextUrl !== prevUrl) {
+          pane.scrollTop = 0;
+          pane.resetTime = 0;
+        }
+
+        persistState('已儲存網頁設定');
+        closeUrlModal();
+        renderPane(index);
+      }
+
+      document.getElementById('btn-pick-local-audio').addEventListener('click', () => {
+        localAudioInput.value = '';
+        localAudioInput.click();
+      });
+
+      localAudioInput.addEventListener('change', async () => {
+        if (activeModalPaneIndex < 0) return;
+        const file = localAudioInput.files && localAudioInput.files[0];
+        if (!file) return;
+
+        const index = activeModalPaneIndex;
+        const pane = state.panes[index];
+
+        try {
+          await saveLocalAudioBlob(index, file);
+        } catch (_) {
+          urlHint.textContent = '儲存本機音檔失敗（瀏覽器可能限制 IndexedDB）。';
+          urlHint.className = 'modal-hint is-error';
+          return;
+        }
+
+        pane.url = '';
+        pane.scrollTop = 0;
+        pane.resetTime = 0;
+        pane.localAudioName = file.name;
+        if (!pane.title) {
+          pane.title = file.name.replace(/\.[^/.]+$/, '');
+        }
+
+        persistState('已儲存本機音檔');
+        closeUrlModal();
+        renderPane(index);
+      });
+
+      urlInput.addEventListener('input', updateUrlPreviewHint);
+      urlInput.addEventListener('compositionstart', () => { urlInputComposing = true; });
+      urlInput.addEventListener('compositionend', () => { urlInputComposing = false; });
+      urlInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !urlInputComposing && !e.isComposing && e.keyCode !== 229) {
+          e.preventDefault();
+          submitUrlModal(false);
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          closeUrlModal();
+        }
+      });
+      document.getElementById('url-modal-submit').addEventListener('click', () => submitUrlModal(false));
+      urlClearBtn.addEventListener('click', () => submitUrlModal(true));
+      document.getElementById('url-modal-cancel').addEventListener('click', closeUrlModal);
+      document.getElementById('url-modal-close').addEventListener('click', closeUrlModal);
+      urlBackdrop.addEventListener('click', (e) => {
+        if (e.target === urlBackdrop) closeUrlModal();
+      });
+
+      // --- Reset Timestamp Modal (YouTube & Audio) ---
+      const timeBackdrop = document.getElementById('time-modal-backdrop');
+      const timeContext = document.getElementById('time-modal-context');
+      const timeInput = document.getElementById('time-modal-input');
+      const timeHint = document.getElementById('time-modal-hint');
+      const timeUseCurrentBtn = document.getElementById('time-modal-use-current');
+      let timeInputComposing = false;
+
+      function updateTimePreviewHint() {
+        const parsed = parseTimestamp(timeInput.value);
+        timeHint.className = 'modal-hint';
+        if (parsed === null) {
+          timeHint.textContent = '請輸入有效時間，例如 73、1:13 或 1m13s。';
+          timeHint.classList.add('is-error');
+        } else {
+          timeHint.textContent = `將設定重設時間點為 ${formatTimestamp(parsed)}（第 ${parsed} 秒處）`;
+          timeHint.classList.add('is-yt');
+        }
+      }
+
+      function openTimeModal(index) {
+        activeModalPaneIndex = index;
+        const pane = state.panes[index];
+        const ctrl = paneControllers[index];
+        const rowTitle = ROW_TITLES[Math.floor(index / 3)];
+        const colNum = (index % 3) + 1;
+        timeContext.textContent = `${rowTitle} · 第 ${colNum} 格 — ${pane.title || '未命名視窗'}（目前：${formatTimestamp(pane.resetTime)} / ${pane.resetTime} 秒）`;
+        timeInput.value = String(pane.resetTime || 0);
+        const canReadTime = Boolean(
+          (ctrl && ctrl.ytPlayer && ctrl.ytReady) ||
+          (ctrl && ctrl.audioEl)
+        );
+        timeUseCurrentBtn.style.display = canReadTime ? '' : 'none';
+        updateTimePreviewHint();
+        timeBackdrop.classList.add('is-open');
+        requestAnimationFrame(() => {
+          timeInput.focus();
+          timeInput.select();
+        });
+      }
+
+      function closeTimeModal() {
+        timeBackdrop.classList.remove('is-open');
+        activeModalPaneIndex = -1;
+      }
+
+      function submitTimeModal() {
+        if (activeModalPaneIndex < 0) return;
+        const parsed = parseTimestamp(timeInput.value);
+        if (parsed === null) {
+          updateTimePreviewHint();
+          timeInput.focus();
+          return;
+        }
+
+        const index = activeModalPaneIndex;
+        const pane = state.panes[index];
+        const ctrl = paneControllers[index];
+        pane.resetTime = parsed;
+
+        if (ctrl && ctrl.resetTimeChip) {
+          ctrl.resetTimeChip.textContent = formatTimestamp(parsed);
+        }
+
+        if (ctrl && !ctrl.isPlaying) {
+          if (ctrl.audioEl) {
+            try { ctrl.audioEl.currentTime = parsed; } catch (_) {}
+          } else if (ctrl.ytPlayer && ctrl.ytReady) {
+            try {
+              const ytState = ctrl.ytPlayer.getPlayerState();
+              const YTState = window.YT.PlayerState;
+              if (ytState === YTState.PAUSED) {
+                ctrl.isResettingPause = true;
+                clearTimeout(ctrl.resetGuardTimer);
+                ctrl.resetGuardTimer = setTimeout(() => { ctrl.isResettingPause = false; }, 450);
+                ctrl.ytPlayer.seekTo(parsed, true);
+              } else if (ytState === YTState.UNSTARTED || ytState === YTState.CUED || ytState === YTState.ENDED) {
+                ctrl.ytPlayer.cueVideoById({ videoId: ctrl.videoId, startSeconds: parsed });
+              }
+            } catch (_) {}
+          } else if (ctrl.ytIframe && ctrl.videoId) {
+            ctrl.ytIframe.src = buildYouTubeEmbedSrc(ctrl.videoId, parsed, false);
+          }
+        }
+
+        persistState(`已更新重設點 ${formatTimestamp(parsed)}`);
+        closeTimeModal();
+      }
+
+      timeInput.addEventListener('input', updateTimePreviewHint);
+      timeInput.addEventListener('compositionstart', () => { timeInputComposing = true; });
+      timeInput.addEventListener('compositionend', () => { timeInputComposing = false; });
+      timeInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !timeInputComposing && !e.isComposing && e.keyCode !== 229) {
+          e.preventDefault();
+          submitTimeModal();
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          closeTimeModal();
+        }
+      });
+
+      timeUseCurrentBtn.addEventListener('click', () => {
+        if (activeModalPaneIndex < 0) return;
+        const ctrl = paneControllers[activeModalPaneIndex];
+        let sec = null;
+        if (ctrl && ctrl.audioEl) {
+          sec = Math.max(0, Math.floor(ctrl.audioEl.currentTime || 0));
+        } else if (ctrl && ctrl.ytPlayer && ctrl.ytReady && typeof ctrl.ytPlayer.getCurrentTime === 'function') {
+          sec = Math.max(0, Math.floor(ctrl.ytPlayer.getCurrentTime()));
+        }
+        if (sec !== null) {
+          timeInput.value = String(sec);
+          updateTimePreviewHint();
+        }
+      });
+
+      document.getElementById('time-modal-zero').addEventListener('click', () => {
+        timeInput.value = '0';
+        updateTimePreviewHint();
+      });
+      document.getElementById('time-modal-submit').addEventListener('click', submitTimeModal);
+      document.getElementById('time-modal-cancel').addEventListener('click', closeTimeModal);
+      document.getElementById('time-modal-close').addEventListener('click', closeTimeModal);
+      timeBackdrop.addEventListener('click', (e) => {
+        if (e.target === timeBackdrop) closeTimeModal();
+      });
+
+      // --- Confirm Reset Defaults Modal ---
+      const confirmBackdrop = document.getElementById('confirm-modal-backdrop');
+      const openConfirmModal = () => confirmBackdrop.classList.add('is-open');
+      const closeConfirmModal = () => confirmBackdrop.classList.remove('is-open');
+      document.getElementById('btn-reset-defaults').addEventListener('click', openConfirmModal);
+      document.getElementById('confirm-modal-cancel').addEventListener('click', closeConfirmModal);
+      document.getElementById('confirm-modal-close').addEventListener('click', closeConfirmModal);
+      confirmBackdrop.addEventListener('click', (e) => {
+        if (e.target === confirmBackdrop) closeConfirmModal();
+      });
+      document.getElementById('confirm-modal-submit').addEventListener('click', async () => {
+        await clearAllLocalAudioBlobs();
+        state = { v: 1, panes: createDefaultPanes() };
+        persistState('已恢復預設配置');
+        closeConfirmModal();
+        for (let i = 0; i < 9; i++) {
+          renderPane(i);
+        }
+      });
+
+      // --- File-Protocol Banner ---
+      const protocolBanner = document.getElementById('protocol-banner');
+      if (window.location.protocol === 'file:') {
+        protocolBanner.classList.add('is-visible');
+      }
+      document.getElementById('protocol-banner-close').addEventListener('click', () => {
+        protocolBanner.classList.remove('is-visible');
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && confirmBackdrop.classList.contains('is-open')) {
+          closeConfirmModal();
+        }
+      });
+
+      window.addEventListener('pagehide', () => {
+        try {
+          const jsonStr = JSON.stringify(state);
+          window.localStorage.setItem(STORAGE_KEY, jsonStr);
+          writeCookieState(jsonStr);
+        } catch (_) {}
+      });
+
+      /* ============================================================
+         9. Boot
+         ============================================================ */
+      buildBoardSkeleton();
+    })();
+  </script>
+</body>
+</html>
