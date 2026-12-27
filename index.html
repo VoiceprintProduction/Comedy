@@ -791,7 +791,10 @@
 
     .modal-card {
       width: 100%;
-      max-width: 500px;
+      max-width: 540px;
+      max-height: calc(100vh - 32px);
+      display: flex;
+      flex-direction: column;
       background: var(--bg-pane);
       border: 1px solid var(--border-strong);
       border-radius: var(--radius-lg);
@@ -806,6 +809,7 @@
     }
 
     .modal-header {
+      flex: 0 0 auto;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -840,6 +844,9 @@
     }
 
     .modal-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
       padding: 16px;
       display: flex;
       flex-direction: column;
@@ -896,6 +903,183 @@
     .modal-hint.is-error {
       color: var(--cue-exit);
       font-weight: 600;
+    }
+
+    /* Expandable GitHub MP3 Sound Library (Compact Tiles) */
+    .gh-library {
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+      overflow: hidden;
+    }
+
+    .gh-library-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 6px 4px 4px;
+      background: var(--bg-pane-header);
+    }
+
+    .gh-library-toggle {
+      appearance: none;
+      flex: 1 1 auto;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      text-align: left;
+      transition: background 0.14s ease;
+    }
+
+    .gh-library-toggle:hover {
+      background: var(--bg-hover);
+    }
+
+    .gh-library-chevron {
+      display: inline-block;
+      width: 12px;
+      font-size: 11px;
+      color: var(--text-secondary);
+      transition: transform 0.16s ease;
+      flex-shrink: 0;
+    }
+
+    .gh-library.is-open .gh-library-chevron {
+      transform: rotate(90deg);
+    }
+
+    .gh-library-count {
+      margin-left: auto;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--bg-pane);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+      flex-shrink: 0;
+    }
+
+    .gh-library-refresh {
+      appearance: none;
+      border: 1px solid var(--border-subtle);
+      background: var(--btn-bg);
+      color: var(--text-secondary);
+      width: 26px;
+      height: 26px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .gh-library-refresh:hover {
+      background: var(--btn-hover);
+      color: var(--text-primary);
+    }
+
+    .gh-library-body {
+      display: none;
+      padding: 10px 10px 11px;
+      border-top: 1px solid var(--border-subtle);
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .gh-library.is-open .gh-library-body {
+      display: flex;
+    }
+
+    .gh-library-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .gh-sync-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      user-select: none;
+      color: var(--text-secondary);
+    }
+
+    .gh-sync-label input {
+      accent-color: var(--cue-enter);
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .gh-sound-tiles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: 176px;
+      overflow-y: auto;
+      padding: 1px 0;
+      scrollbar-width: thin;
+    }
+
+    .gh-sound-tile {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--btn-bg);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+    }
+
+    .gh-sound-tile:hover {
+      background: var(--btn-hover);
+      border-color: var(--cue-enter);
+    }
+
+    .gh-sound-tile:active {
+      transform: scale(0.97);
+    }
+
+    .gh-sound-tile.is-active {
+      background: var(--cue-enter-soft);
+      border-color: var(--cue-enter);
+      color: #eef1f5;
+    }
+
+    .gh-sound-empty {
+      font-size: 12px;
+      color: var(--text-muted);
+      padding: 6px 2px;
     }
 
     .modal-divider {
@@ -1077,11 +1261,11 @@
     <button id="protocol-banner-close" type="button" class="protocol-banner-close" aria-label="關閉提示">&times;</button>
   </div>
 
-  <!-- Modal: Change URL / Pick Local Audio -->
+  <!-- Modal: Change Sound Source / URL / GitHub MP3 / Local Audio -->
   <div id="url-modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="url-modal-title">
     <div class="modal-card">
       <div class="modal-header">
-        <h2 id="url-modal-title" class="modal-title">變更網頁／音效來源</h2>
+        <h2 id="url-modal-title" class="modal-title">變更音效來源</h2>
         <button id="url-modal-close" type="button" class="modal-close" aria-label="關閉">&times;</button>
       </div>
       <div class="modal-body">
@@ -1091,6 +1275,28 @@
           <input id="url-modal-input" class="modal-input" type="text" placeholder="https://..." autocomplete="off" spellcheck="false" />
         </div>
         <div id="url-modal-hint" class="modal-hint"></div>
+
+        <!-- Expandable GitHub MP3 Sound Library -->
+        <div id="gh-library" class="gh-library">
+          <div class="gh-library-head">
+            <button id="btn-toggle-gh-library" type="button" class="gh-library-toggle" aria-expanded="false" aria-controls="gh-library-body">
+              <span class="gh-library-chevron" aria-hidden="true">▸</span>
+              <span>瀏覽 GitHub 音效庫（Comedy/sounds）</span>
+              <span id="gh-library-count" class="gh-library-count">MP3</span>
+            </button>
+            <button id="btn-refresh-gh-library" type="button" class="gh-library-refresh" title="重新從 GitHub 載入最新 MP3 清單" aria-label="重新整理音效庫">↻</button>
+          </div>
+          <div id="gh-library-body" class="gh-library-body">
+            <div class="gh-library-toolbar">
+              <label class="gh-sync-label">
+                <input id="gh-sync-title-checkbox" type="checkbox" checked />
+                <span>點選時同步更新視窗標題</span>
+              </label>
+              <span id="gh-library-status">點選任一音效方塊即可套用</span>
+            </div>
+            <div id="gh-sound-tiles" class="gh-sound-tiles" role="list" aria-label="GitHub 音效庫 MP3 列表"></div>
+          </div>
+        </div>
 
         <div class="modal-divider">或改用本機音效檔（免網路、不被網站阻擋）</div>
         <div class="local-audio-picker">
@@ -1890,7 +2096,7 @@
         btnChangeUrl.type = 'button';
         btnChangeUrl.id = `btn-change-url-${index}`;
         btnChangeUrl.className = 'btn-change-url';
-        btnChangeUrl.textContent = '變更網頁';
+        btnChangeUrl.textContent = '變更音效來源';
         btnChangeUrl.addEventListener('click', () => openUrlModal(index));
         headerActions.appendChild(btnChangeUrl);
 
@@ -2579,6 +2785,170 @@
         }
       }
 
+      // --- Expandable GitHub MP3 Sound Library (VoiceprintProduction/Comedy/sounds) ---
+      const GH_SOUNDS_API = 'https://api.github.com/repos/VoiceprintProduction/Comedy/contents/sounds';
+      const GH_SOUNDS_BASE_URL = 'https://voiceprintproduction.github.io/Comedy/sounds/';
+      const GH_SOUNDS_CACHE_KEY = 'gh_comedy_sounds_mp3_cache_v1';
+      const GH_SOUNDS_FALLBACK = [
+        'CircleOfLife.mp3',
+        'DEJA VU.mp3',
+        'JOJO To be continued.mp3',
+        'LOL問號.mp3',
+        '叮一下.mp3',
+        '叮兩下.mp3',
+        '噹一下.mp3',
+        '空氣喇叭.mp3',
+        '統神端火鍋.mp3',
+        '網咖快到囉.mp3'
+      ];
+
+      const ghLibraryEl = document.getElementById('gh-library');
+      const ghToggleBtn = document.getElementById('btn-toggle-gh-library');
+      const ghRefreshBtn = document.getElementById('btn-refresh-gh-library');
+      const ghCountEl = document.getElementById('gh-library-count');
+      const ghStatusEl = document.getElementById('gh-library-status');
+      const ghTilesEl = document.getElementById('gh-sound-tiles');
+      const ghSyncTitleCheckbox = document.getElementById('gh-sync-title-checkbox');
+
+      let ghMp3Files = null;
+      let ghLoading = false;
+
+      function buildGhMp3Url(fileName) {
+        return GH_SOUNDS_BASE_URL + encodeURIComponent(fileName);
+      }
+
+      function stripMp3Ext(fileName) {
+        return String(fileName || '').replace(/\.mp3$/i, '');
+      }
+
+      function renderGhSoundTiles() {
+        const files = ghMp3Files || GH_SOUNDS_FALLBACK;
+        ghCountEl.textContent = `${files.length} 個 MP3`;
+        ghTilesEl.innerHTML = '';
+
+        if (!files.length) {
+          ghTilesEl.innerHTML = '<div class="gh-sound-empty">目前 sounds 資料夾中沒有 MP3 檔案。</div>';
+          return;
+        }
+
+        const activeUrl = activeModalPaneIndex >= 0 ? (state.panes[activeModalPaneIndex].url || '') : '';
+
+        for (const fileName of files) {
+          const mp3Url = buildGhMp3Url(fileName);
+          const displayName = stripMp3Ext(fileName);
+          const isActive = activeUrl === mp3Url;
+
+          const tile = document.createElement('button');
+          tile.type = 'button';
+          tile.className = 'gh-sound-tile' + (isActive ? ' is-active' : '');
+          tile.setAttribute('role', 'listitem');
+          tile.title = `${fileName} — 點擊套用`;
+          tile.textContent = (isActive ? '✓ ' : '') + displayName;
+
+          tile.addEventListener('click', async () => {
+            if (activeModalPaneIndex < 0) return;
+            const index = activeModalPaneIndex;
+            const pane = state.panes[index];
+
+            if (pane.localAudioName) {
+              pane.localAudioName = '';
+              await deleteLocalAudioBlob(index);
+            }
+
+            pane.url = mp3Url;
+            pane.scrollTop = 0;
+            pane.resetTime = 0;
+
+            if (ghSyncTitleCheckbox.checked || !pane.title) {
+              pane.title = displayName;
+            }
+
+            persistState(`已套用音效：${displayName}`);
+            closeUrlModal();
+            renderPane(index);
+          });
+
+          ghTilesEl.appendChild(tile);
+        }
+      }
+
+      async function loadGhSoundLibrary(forceRefresh) {
+        if (ghLoading) return;
+
+        if (!forceRefresh && ghMp3Files) {
+          renderGhSoundTiles();
+          return;
+        }
+
+        if (!forceRefresh) {
+          try {
+            const cached = window.sessionStorage.getItem(GH_SOUNDS_CACHE_KEY);
+            if (cached) {
+              const parsed = JSON.parse(cached);
+              if (Array.isArray(parsed) && parsed.length) {
+                ghMp3Files = parsed;
+                ghStatusEl.textContent = '點選任一音效方塊即可套用';
+                renderGhSoundTiles();
+                return;
+              }
+            }
+          } catch (_) {}
+        }
+
+        ghLoading = true;
+        ghStatusEl.textContent = '正在從 GitHub 載入最新 MP3 清單...';
+        if (!ghMp3Files) {
+          // Render built-in list immediately so tiles are usable even while refreshing
+          renderGhSoundTiles();
+        }
+
+        try {
+          const res = await fetch(GH_SOUNDS_API, {
+            headers: { Accept: 'application/vnd.github+json' }
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          if (!Array.isArray(data)) throw new Error('Invalid response');
+          const list = data
+            .filter((item) => item && item.type === 'file' && /\.mp3$/i.test(item.name))
+            .map((item) => item.name)
+            .sort((a, b) => a.localeCompare(b, 'zh-Hant'));
+
+          ghMp3Files = list;
+          try {
+            window.sessionStorage.setItem(GH_SOUNDS_CACHE_KEY, JSON.stringify(list));
+          } catch (_) {}
+          ghStatusEl.textContent = '已同步 GitHub 最新清單，點選即可套用';
+        } catch (_) {
+          if (!ghMp3Files) ghMp3Files = GH_SOUNDS_FALLBACK.slice();
+          ghStatusEl.textContent = '目前顯示內建清單（暫無法連線 GitHub API）';
+        } finally {
+          ghLoading = false;
+          renderGhSoundTiles();
+        }
+      }
+
+      function setGhLibraryExpanded(open) {
+        ghLibraryEl.classList.toggle('is-open', open);
+        ghToggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) {
+          loadGhSoundLibrary(false);
+        }
+      }
+
+      ghToggleBtn.addEventListener('click', () => {
+        const nextOpen = !ghLibraryEl.classList.contains('is-open');
+        setGhLibraryExpanded(nextOpen);
+      });
+
+      ghRefreshBtn.addEventListener('click', () => {
+        if (!ghLibraryEl.classList.contains('is-open')) {
+          ghLibraryEl.classList.add('is-open');
+          ghToggleBtn.setAttribute('aria-expanded', 'true');
+        }
+        loadGhSoundLibrary(true);
+      });
+
       function openUrlModal(index) {
         activeModalPaneIndex = index;
         const pane = state.panes[index];
@@ -2591,6 +2961,9 @@
           ? `目前使用本機音檔：${pane.localAudioName}`
           : '會儲存在瀏覽器本機資料庫，下次開啟自動還原';
         updateUrlPreviewHint();
+        if (ghLibraryEl.classList.contains('is-open')) {
+          renderGhSoundTiles();
+        }
         urlBackdrop.classList.add('is-open');
         requestAnimationFrame(() => {
           urlInput.focus();
@@ -2644,7 +3017,7 @@
           pane.resetTime = 0;
         }
 
-        persistState('已儲存網頁設定');
+        persistState('已儲存音效來源');
         closeUrlModal();
         renderPane(index);
       }
@@ -2861,8 +3234,13 @@
       });
 
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && confirmBackdrop.classList.contains('is-open')) {
+        if (e.key !== 'Escape') return;
+        if (confirmBackdrop.classList.contains('is-open')) {
           closeConfirmModal();
+        } else if (urlBackdrop.classList.contains('is-open')) {
+          closeUrlModal();
+        } else if (timeBackdrop.classList.contains('is-open')) {
+          closeTimeModal();
         }
       });
 
