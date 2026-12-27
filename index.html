@@ -172,21 +172,23 @@
       min-width: 0;
       min-height: 0;
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
       gap: 6px;
       padding: 5px 5px 5px 0;
     }
 
-    /* Right Utility Rail — Vertical "恢復預設" anchored at top-right */
+    /* Right Utility Rail — Vertical "恢復預設" + Vertical Column Count Selector */
     .right-rail {
       flex: 0 0 32px;
       display: flex;
       flex-direction: column;
       align-items: stretch;
       justify-content: flex-start;
+      gap: 6px;
     }
 
-    .btn-reset-vertical {
+    .btn-reset-vertical,
+    .btn-cols-vertical {
       appearance: none;
       width: 100%;
       padding: 12px 4px;
@@ -210,15 +212,100 @@
       transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
 
-    .btn-reset-vertical:hover {
+    .btn-cols-vertical {
+      padding: 10px 4px;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+    }
+
+    .btn-cols-vertical.is-open {
+      background: var(--btn-hover);
+      border-color: var(--cue-enter);
+      color: var(--text-primary);
+    }
+
+    .cols-btn-num {
+      color: var(--cue-enter);
+      font-weight: 800;
+      margin: 2px 0;
+    }
+
+    .btn-reset-vertical:hover,
+    .btn-cols-vertical:hover {
       background: var(--btn-hover);
       border-color: var(--border-strong);
       color: var(--text-primary);
     }
 
-    .btn-reset-vertical:focus-visible {
+    .btn-reset-vertical:focus-visible,
+    .btn-cols-vertical:focus-visible {
       outline: 2px solid var(--border-focus);
       outline-offset: 1px;
+    }
+
+    .cols-picker-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    .cols-popover {
+      position: absolute;
+      top: 0;
+      right: calc(100% + 8px);
+      z-index: 55;
+      display: none;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 168px;
+      padding: 9px 10px;
+      border-radius: var(--radius-md);
+      background: var(--bg-pane);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-modal);
+      animation: modalIn 0.12s ease-out;
+    }
+
+    .cols-popover.is-open {
+      display: flex;
+    }
+
+    .cols-popover-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .cols-popover-options {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .cols-option-btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--btn-bg);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 4px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+
+    .cols-option-btn:hover {
+      background: var(--btn-hover);
+      border-color: var(--cue-enter);
+    }
+
+    .cols-option-btn.is-active {
+      background: var(--cue-enter-soft);
+      border-color: var(--cue-enter);
+      color: #eef1f5;
     }
 
     /* Floating zero-height save status toast */
@@ -1202,8 +1289,240 @@
     }
 
     /* ============================================================
+       Adaptive Density Modes: 4 Columns (>=80% font floor) & 5 Columns (>=70% font floor)
+       ============================================================ */
+    .board[data-cols="4"] .stage-row-grid {
+      gap: 5px;
+      padding: 5px 5px 5px 0;
+    }
+
+    .board[data-cols="4"] .pane-header {
+      flex: 0 0 30px;
+      gap: 5px;
+      padding: 0 5px 0 8px;
+    }
+
+    .board[data-cols="4"] .pane-title,
+    .board[data-cols="4"] .pane-title-input {
+      font-size: 11.5px; /* 88.5% of 13px (>=80%) */
+    }
+
+    .board[data-cols="4"] .btn-change-url {
+      font-size: 10.5px; /* 91.3% of 11.5px (>=80%) */
+      padding: 2px 6px;
+    }
+
+    .board[data-cols="4"] .btn-open-ext {
+      width: 20px;
+      height: 20px;
+      font-size: 11px; /* 91.7% of 12px (>=80%) */
+    }
+
+    .board[data-cols="4"] .empty-state {
+      gap: 7px;
+      padding: 10px;
+    }
+
+    .board[data-cols="4"] .empty-state-icon {
+      width: 28px;
+      height: 28px;
+      font-size: 14px;
+    }
+
+    .board[data-cols="4"] .empty-state-label {
+      font-size: 11px; /* 88.0% of 12.5px (>=80%) */
+    }
+
+    .board[data-cols="4"] .btn-empty-set {
+      font-size: 10.5px; /* 87.5% of 12px (>=80%) */
+      padding: 4px 10px;
+    }
+
+    .board[data-cols="4"] .audio-stage {
+      gap: 8px;
+      padding: 9px 10px;
+    }
+
+    .board[data-cols="4"] .audio-meta-row {
+      gap: 6px;
+    }
+
+    .board[data-cols="4"] .audio-badge {
+      font-size: 10px; /* 90.9% of 11px (>=80%) */
+      padding: 2px 5px;
+    }
+
+    .board[data-cols="4"] .audio-filename,
+    .board[data-cols="4"] .audio-clock {
+      font-size: 11px; /* 91.7% of 12px (>=80%) */
+    }
+
+    .board[data-cols="4"] .audio-vol-row {
+      font-size: 10.5px; /* 91.3% of 11.5px (>=80%) */
+      gap: 6px;
+    }
+
+    .board[data-cols="4"] .audio-vol-slider {
+      width: auto;
+      flex: 1 1 auto;
+      max-width: 100px;
+      min-width: 56px;
+    }
+
+    .board[data-cols="4"] .yt-controls {
+      gap: 4px;
+      padding: 4px 5px;
+    }
+
+    .board[data-cols="4"] .yt-btn {
+      font-size: 10.5px; /* 87.5% of 12px (>=80%) */
+      min-height: 32px;
+      padding: 4px 6px;
+      gap: 3px;
+    }
+
+    .board[data-cols="4"] .yt-time-chip {
+      font-size: 10px; /* 90.9% of 11px (>=80%) */
+      padding: 1px 4px;
+    }
+
+    .board[data-cols="4"] .yt-error-banner {
+      font-size: 10px;
+      padding: 5px 8px;
+    }
+
+    /* 5 Columns (>=70% font floor + 2-row balanced control bar to prevent crowding) */
+    .board[data-cols="5"] .stage-row-rail {
+      flex: 0 0 32px;
+    }
+
+    .board[data-cols="5"] .stage-row-heading {
+      font-size: 12.5px;
+    }
+
+    .board[data-cols="5"] .stage-row-grid {
+      gap: 4px;
+      padding: 4px 4px 4px 0;
+    }
+
+    .board[data-cols="5"] .pane-header {
+      flex: 0 0 28px;
+      gap: 4px;
+      padding: 0 4px 0 7px;
+    }
+
+    .board[data-cols="5"] .pane-title,
+    .board[data-cols="5"] .pane-title-input {
+      font-size: 10.5px; /* 80.8% of 13px (>=70%) */
+    }
+
+    .board[data-cols="5"] .pane-header-actions {
+      gap: 2px;
+    }
+
+    .board[data-cols="5"] .btn-change-url {
+      font-size: 9.5px; /* 82.6% of 11.5px (>=70%) */
+      padding: 2px 5px;
+    }
+
+    .board[data-cols="5"] .btn-open-ext {
+      width: 18px;
+      height: 18px;
+      font-size: 10px; /* 83.3% of 12px (>=70%) */
+    }
+
+    .board[data-cols="5"] .empty-state {
+      gap: 6px;
+      padding: 8px;
+    }
+
+    .board[data-cols="5"] .empty-state-icon {
+      width: 26px;
+      height: 26px;
+      font-size: 13px;
+    }
+
+    .board[data-cols="5"] .empty-state-label {
+      font-size: 10px; /* 80.0% of 12.5px (>=70%) */
+    }
+
+    .board[data-cols="5"] .btn-empty-set {
+      font-size: 9.5px; /* 79.2% of 12px (>=70%) */
+      padding: 4px 8px;
+    }
+
+    .board[data-cols="5"] .audio-stage {
+      gap: 6px;
+      padding: 7px 8px;
+    }
+
+    .board[data-cols="5"] .audio-meta-row {
+      gap: 4px;
+    }
+
+    .board[data-cols="5"] .audio-badge {
+      font-size: 9px; /* 81.8% of 11px (>=70%) */
+      padding: 1px 4px;
+    }
+
+    .board[data-cols="5"] .audio-filename,
+    .board[data-cols="5"] .audio-clock {
+      font-size: 10px; /* 83.3% of 12px (>=70%) */
+    }
+
+    .board[data-cols="5"] .audio-vol-row {
+      font-size: 9.5px; /* 82.6% of 11.5px (>=70%) */
+      gap: 5px;
+    }
+
+    .board[data-cols="5"] .audio-vol-slider {
+      width: auto;
+      flex: 1 1 auto;
+      max-width: 88px;
+      min-width: 48px;
+    }
+
+    .board[data-cols="5"] .yt-controls {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px;
+      padding: 4px;
+    }
+
+    .board[data-cols="5"] .yt-btn {
+      font-size: 9.5px; /* 79.2% of 12px (>=70%) */
+      min-height: 29px;
+      padding: 3px 5px;
+      gap: 3px;
+    }
+
+    .board[data-cols="5"] .yt-btn-reset {
+      grid-column: 1 / -1;
+      min-height: 25px;
+    }
+
+    .board[data-cols="5"] .yt-time-chip {
+      font-size: 9px; /* 81.8% of 11px (>=70%) */
+      padding: 1px 4px;
+    }
+
+    .board[data-cols="5"] .yt-error-banner {
+      font-size: 9.5px;
+      padding: 4px 7px;
+    }
+
+    /* ============================================================
        Responsive Breakpoints
        ============================================================ */
+    @media (max-width: 1340px) {
+      .board[data-cols="4"] .yt-controls {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .board[data-cols="4"] .yt-btn-reset {
+        grid-column: 1 / -1;
+        min-height: 26px;
+      }
+    }
+
     @media (max-width: 1120px) {
       .yt-controls {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1215,7 +1534,7 @@
     }
 
     @media (max-width: 900px) {
-      .yt-btn {
+      .board[data-cols="3"] .yt-btn {
         font-size: 11.5px;
         padding: 4px 6px;
         gap: 4px;
@@ -1242,13 +1561,26 @@
   </style>
 </head>
 <body>
-  <h1 class="sr-only">舞台音效九宮格控制台</h1>
+  <h1 class="sr-only">舞台音效控制台</h1>
 
   <div class="app-shell">
-    <main id="board" class="board" aria-label="3×3 舞台音效分割視窗"></main>
+    <main id="board" class="board" data-cols="3" aria-label="3×3 舞台音效分割視窗"></main>
 
     <aside class="right-rail" aria-label="控制台操作">
       <button id="btn-reset-defaults" type="button" class="btn-reset-vertical" title="將所有視窗還原為預設配置">恢復預設</button>
+      <div class="cols-picker-wrap">
+        <button id="btn-cols-selector" type="button" class="btn-cols-vertical" aria-haspopup="menu" aria-expanded="false" aria-controls="cols-popover" title="選擇每個時機點顯示的音效數量（3、4 或 5 個）">
+          <span>每個時機點</span><span id="cols-btn-num" class="cols-btn-num">3</span><span>個音效</span>
+        </button>
+        <div id="cols-popover" class="cols-popover" role="menu" aria-label="選擇每個時機點的音效數量">
+          <div class="cols-popover-title">每個時機點音效數量</div>
+          <div class="cols-popover-options">
+            <button type="button" class="cols-option-btn is-active" role="menuitemradio" data-cols="3" aria-checked="true">✓ 3 個</button>
+            <button type="button" class="cols-option-btn" role="menuitemradio" data-cols="4" aria-checked="false">4 個</button>
+            <button type="button" class="cols-option-btn" role="menuitemradio" data-cols="5" aria-checked="false">5 個</button>
+          </div>
+        </div>
+      </div>
     </aside>
   </div>
 
@@ -1355,7 +1687,7 @@
         <button id="confirm-modal-close" type="button" class="modal-close" aria-label="關閉">&times;</button>
       </div>
       <div class="modal-body">
-        <div class="modal-context">確定要將全部 9 個分割視窗的標題、網址、本機音檔、捲動位置與重設時間點恢復為初始預設值嗎？</div>
+        <div class="modal-context">確定要將全部視窗的標題、網址、本機音檔、捲動位置、重設時間點與欄數恢復為初始預設值（每個時機點 3 個音效）嗎？</div>
       </div>
       <div class="modal-footer">
         <div class="modal-footer-right">
@@ -1371,9 +1703,12 @@
       'use strict';
 
       /* ============================================================
-         1. Configuration & Default 3×3 Stage Layout
+         1. Configuration & Default Stage Layout (3 Rows × 3~5 Cols)
          ============================================================ */
       const ROW_TITLES = ['上場', '剩1分鐘', '退場'];
+      const MAX_COLS = 5;
+      const ALLOWED_COLS = [3, 4, 5];
+      const TOTAL_SLOTS = ROW_TITLES.length * MAX_COLS;
       const STORAGE_KEY = 'stage_soundboard_state_v5';
       const COOKIE_PREFIX = 'stage_sb_v5_';
       const COOKIE_CHUNK_SIZE = 3400;
@@ -1383,9 +1718,21 @@
       const MAX_IFRAME_HEIGHT = 12000;
       const KNOWN_FRAME_BLOCKING_HOSTS = ['memes.tw', 'elevenlabs.io'];
 
+      function createEmptyPane() {
+        return {
+          title: '',
+          url: '',
+          scrollTop: 0,
+          resetTime: 0,
+          volume: 1,
+          ytVolSet: false,
+          localAudioName: ''
+        };
+      }
+
       function createDefaultPanes() {
         return [
-          // Row 1: 上場
+          // Row 1: 上場 (slots 0..4)
           {
             title: 'Circle of Life',
             url: 'https://voiceprintproduction.github.io/Comedy/sounds/CircleOfLife.mp3',
@@ -1413,7 +1760,9 @@
             ytVolSet: false,
             localAudioName: ''
           },
-          // Row 2: 剩1分鐘
+          createEmptyPane(),
+          createEmptyPane(),
+          // Row 2: 剩1分鐘 (slots 5..9)
           {
             title: '網咖快到囉',
             url: 'https://voiceprintproduction.github.io/Comedy/sounds/%E7%B6%B2%E5%92%96%E5%BF%AB%E5%88%B0%E5%9B%89.mp3',
@@ -1441,7 +1790,9 @@
             ytVolSet: false,
             localAudioName: ''
           },
-          // Row 3: 退場
+          createEmptyPane(),
+          createEmptyPane(),
+          // Row 3: 退場 (slots 10..14)
           {
             title: 'JOJO 未完待續',
             url: 'https://voiceprintproduction.github.io/Comedy/sounds/JOJO%20To%20be%20continued.mp3',
@@ -1468,7 +1819,9 @@
             volume: 1,
             ytVolSet: false,
             localAudioName: ''
-          }
+          },
+          createEmptyPane(),
+          createEmptyPane()
         ];
       }
 
@@ -1710,7 +2063,7 @@
             const slice = encoded.slice(i * COOKIE_CHUNK_SIZE, (i + 1) * COOKIE_CHUNK_SIZE);
             document.cookie = `${COOKIE_PREFIX}c${i}=${slice}${attrs}`;
           }
-          for (let i = count; i < 6; i++) {
+          for (let i = count; i < 12; i++) {
             document.cookie = `${COOKIE_PREFIX}c${i}=; path=/; max-age=0; SameSite=Lax`;
           }
         } catch (_) {}
@@ -1737,8 +2090,30 @@
         }
       }
 
+      function sanitizePaneItem(item, def) {
+        if (!item || typeof item !== 'object') return Object.assign({}, def);
+        const url = typeof item.url === 'string' ? item.url : def.url;
+        const yt = parseYouTubeUrl(url);
+        const resetTime = Number.isFinite(Number(item.resetTime))
+          ? Math.max(0, Math.floor(Number(item.resetTime)))
+          : (yt && yt.startSeconds !== null ? yt.startSeconds : 0);
+        const rawVol = Number(item.volume);
+        const volume = Number.isFinite(rawVol)
+          ? Math.round(Math.min(1, Math.max(0, rawVol)) * 100) / 100
+          : 1;
+        return {
+          title: typeof item.title === 'string' ? item.title : def.title,
+          url,
+          scrollTop: Number.isFinite(Number(item.scrollTop)) ? Math.max(0, Math.round(Number(item.scrollTop))) : 0,
+          resetTime,
+          volume,
+          ytVolSet: Boolean(item.ytVolSet),
+          localAudioName: typeof item.localAudioName === 'string' ? item.localAudioName : ''
+        };
+      }
+
       function loadState() {
-        const fallback = { v: 1, panes: createDefaultPanes() };
+        const fallback = { v: 2, cols: 3, panes: createDefaultPanes() };
         let loaded = null;
 
         try {
@@ -1750,33 +2125,34 @@
           loaded = readCookieState();
         }
 
-        if (!loaded || !Array.isArray(loaded.panes) || loaded.panes.length !== 9) {
+        if (!loaded || !Array.isArray(loaded.panes)) {
           return fallback;
         }
 
-        const sanitizedPanes = loaded.panes.map((item, idx) => {
-          const def = fallback.panes[idx];
-          const url = typeof item.url === 'string' ? item.url : def.url;
-          const yt = parseYouTubeUrl(url);
-          const resetTime = Number.isFinite(Number(item.resetTime))
-            ? Math.max(0, Math.floor(Number(item.resetTime)))
-            : (yt && yt.startSeconds !== null ? yt.startSeconds : 0);
-          const rawVol = Number(item.volume);
-          const volume = Number.isFinite(rawVol)
-            ? Math.round(Math.min(1, Math.max(0, rawVol)) * 100) / 100
-            : 1;
-          return {
-            title: typeof item.title === 'string' ? item.title : def.title,
-            url,
-            scrollTop: Number.isFinite(Number(item.scrollTop)) ? Math.max(0, Math.round(Number(item.scrollTop))) : 0,
-            resetTime,
-            volume,
-            ytVolSet: Boolean(item.ytVolSet),
-            localAudioName: typeof item.localAudioName === 'string' ? item.localAudioName : ''
-          };
-        });
+        const rawCols = Number(loaded.cols);
+        const cols = ALLOWED_COLS.includes(rawCols) ? rawCols : 3;
 
-        return { v: 1, panes: sanitizedPanes };
+        if (loaded.panes.length === TOTAL_SLOTS) {
+          const sanitizedPanes = loaded.panes.map((item, idx) =>
+            sanitizePaneItem(item, fallback.panes[idx])
+          );
+          return { v: 2, cols, panes: sanitizedPanes };
+        }
+
+        // Backward-compatible migration from legacy 3×3 (9-slot) saved state
+        if (loaded.panes.length === 9) {
+          const migrated = createDefaultPanes();
+          for (let r = 0; r < ROW_TITLES.length; r++) {
+            for (let c = 0; c < 3; c++) {
+              const oldIdx = r * 3 + c;
+              const newIdx = r * MAX_COLS + c;
+              migrated[newIdx] = sanitizePaneItem(loaded.panes[oldIdx], fallback.panes[newIdx]);
+            }
+          }
+          return { v: 2, cols, panes: migrated };
+        }
+
+        return fallback;
       }
 
       function flashSaveToast(message) {
@@ -1873,7 +2249,7 @@
          6. Application State & Per-Pane Controllers
          ============================================================ */
       let state = loadState();
-      const paneControllers = new Array(9).fill(null);
+      const paneControllers = new Array(TOTAL_SLOTS).fill(null);
 
       function destroyPaneController(index) {
         const ctrl = paneControllers[index];
@@ -1901,10 +2277,21 @@
          7. Rendering Board & Individual Panes
          ============================================================ */
       function buildBoardSkeleton() {
+        for (let i = 0; i < TOTAL_SLOTS; i++) {
+          destroyPaneController(i);
+        }
+
+        const cols = ALLOWED_COLS.includes(Number(state.cols)) ? Number(state.cols) : 3;
+        state.cols = cols;
+
         const board = document.getElementById('board');
+        board.dataset.cols = String(cols);
+        board.style.setProperty('--cols', String(cols));
+        board.setAttribute('aria-label', `3×${cols} 舞台音效分割視窗`);
         board.innerHTML = '';
 
-        for (let r = 0; r < 3; r++) {
+        const visibleIndices = [];
+        for (let r = 0; r < ROW_TITLES.length; r++) {
           const rowSection = document.createElement('section');
           rowSection.className = 'stage-row';
           rowSection.dataset.row = String(r);
@@ -1928,8 +2315,9 @@
           const grid = document.createElement('div');
           grid.className = 'stage-row-grid';
 
-          for (let c = 0; c < 3; c++) {
-            const idx = r * 3 + c;
+          for (let c = 0; c < cols; c++) {
+            const idx = r * MAX_COLS + c;
+            visibleIndices.push(idx);
             const article = document.createElement('article');
             article.className = 'pane';
             article.id = `pane-${idx}`;
@@ -1942,8 +2330,8 @@
           board.appendChild(rowSection);
         }
 
-        for (let i = 0; i < 9; i++) {
-          renderPane(i);
+        for (const idx of visibleIndices) {
+          renderPane(idx);
         }
       }
 
@@ -2953,8 +3341,8 @@
       function openUrlModal(index) {
         activeModalPaneIndex = index;
         const pane = state.panes[index];
-        const rowTitle = ROW_TITLES[Math.floor(index / 3)];
-        const colNum = (index % 3) + 1;
+        const rowTitle = ROW_TITLES[Math.floor(index / MAX_COLS)];
+        const colNum = (index % MAX_COLS) + 1;
         urlContext.textContent = `${rowTitle} · 第 ${colNum} 格 — ${pane.title || '未命名視窗'}`;
         urlInput.value = pane.url || '';
         urlClearBtn.style.visibility = (pane.url || pane.localAudioName) ? 'visible' : 'hidden';
@@ -3101,8 +3489,8 @@
         activeModalPaneIndex = index;
         const pane = state.panes[index];
         const ctrl = paneControllers[index];
-        const rowTitle = ROW_TITLES[Math.floor(index / 3)];
-        const colNum = (index % 3) + 1;
+        const rowTitle = ROW_TITLES[Math.floor(index / MAX_COLS)];
+        const colNum = (index % MAX_COLS) + 1;
         timeContext.textContent = `${rowTitle} · 第 ${colNum} 格 — ${pane.title || '未命名視窗'}（目前：${formatTimestamp(pane.resetTime)} / ${pane.resetTime} 秒）`;
         timeInput.value = String(pane.resetTime || 0);
         const canReadTime = Boolean(
@@ -3205,9 +3593,73 @@
         if (e.target === timeBackdrop) closeTimeModal();
       });
 
+      // --- Column Count Selector (3 / 4 / 5 per row) ---
+      const colsSelectorBtn = document.getElementById('btn-cols-selector');
+      const colsBtnNumEl = document.getElementById('cols-btn-num');
+      const colsPopover = document.getElementById('cols-popover');
+      const colsOptionBtns = Array.from(colsPopover.querySelectorAll('.cols-option-btn'));
+
+      function syncColsSelectorUi() {
+        const cols = ALLOWED_COLS.includes(Number(state.cols)) ? Number(state.cols) : 3;
+        colsBtnNumEl.textContent = String(cols);
+        colsSelectorBtn.setAttribute('aria-label', `每個時機點 ${cols} 個音效，點擊切換數量`);
+        for (const btn of colsOptionBtns) {
+          const val = Number(btn.dataset.cols);
+          const active = val === cols;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-checked', active ? 'true' : 'false');
+          btn.textContent = (active ? '✓ ' : '') + `${val} 個`;
+        }
+      }
+
+      function closeColsPopover() {
+        colsPopover.classList.remove('is-open');
+        colsSelectorBtn.classList.remove('is-open');
+        colsSelectorBtn.setAttribute('aria-expanded', 'false');
+      }
+
+      function toggleColsPopover() {
+        const nextOpen = !colsPopover.classList.contains('is-open');
+        colsPopover.classList.toggle('is-open', nextOpen);
+        colsSelectorBtn.classList.toggle('is-open', nextOpen);
+        colsSelectorBtn.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
+      }
+
+      function setColumnCount(nextCols) {
+        const cols = Number(nextCols);
+        if (!ALLOWED_COLS.includes(cols)) return;
+        closeColsPopover();
+        if (state.cols === cols) return;
+        state.cols = cols;
+        syncColsSelectorUi();
+        persistState(`已切換為每個時機點 ${cols} 個音效`);
+        buildBoardSkeleton();
+      }
+
+      colsSelectorBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleColsPopover();
+      });
+
+      for (const btn of colsOptionBtns) {
+        btn.addEventListener('click', () => {
+          setColumnCount(Number(btn.dataset.cols));
+        });
+      }
+
+      document.addEventListener('click', (e) => {
+        if (!colsPopover.classList.contains('is-open')) return;
+        if (!colsPopover.contains(e.target) && e.target !== colsSelectorBtn && !colsSelectorBtn.contains(e.target)) {
+          closeColsPopover();
+        }
+      });
+
       // --- Confirm Reset Defaults Modal ---
       const confirmBackdrop = document.getElementById('confirm-modal-backdrop');
-      const openConfirmModal = () => confirmBackdrop.classList.add('is-open');
+      const openConfirmModal = () => {
+        closeColsPopover();
+        confirmBackdrop.classList.add('is-open');
+      };
       const closeConfirmModal = () => confirmBackdrop.classList.remove('is-open');
       document.getElementById('btn-reset-defaults').addEventListener('click', openConfirmModal);
       document.getElementById('confirm-modal-cancel').addEventListener('click', closeConfirmModal);
@@ -3217,12 +3669,11 @@
       });
       document.getElementById('confirm-modal-submit').addEventListener('click', async () => {
         await clearAllLocalAudioBlobs();
-        state = { v: 1, panes: createDefaultPanes() };
+        state = { v: 2, cols: 3, panes: createDefaultPanes() };
+        syncColsSelectorUi();
         persistState('已恢復預設配置');
         closeConfirmModal();
-        for (let i = 0; i < 9; i++) {
-          renderPane(i);
-        }
+        buildBoardSkeleton();
       });
 
       // --- File-Protocol Banner ---
@@ -3242,6 +3693,8 @@
           closeUrlModal();
         } else if (timeBackdrop.classList.contains('is-open')) {
           closeTimeModal();
+        } else if (colsPopover.classList.contains('is-open')) {
+          closeColsPopover();
         }
       });
 
@@ -3256,6 +3709,7 @@
       /* ============================================================
          9. Boot
          ============================================================ */
+      syncColsSelectorUi();
       buildBoardSkeleton();
     })();
   </script>
