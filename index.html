@@ -496,14 +496,19 @@
       flex-shrink: 0;
     }
 
+    .btn-reset-time,
     .btn-change-url {
       appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       border: 1px solid var(--border-subtle);
       background: var(--btn-bg);
       color: var(--btn-text);
       font-family: inherit;
       font-size: 11.5px;
       font-weight: 600;
+      line-height: 1.4;
       padding: 3px 8px;
       border-radius: var(--radius-sm);
       cursor: pointer;
@@ -511,11 +516,35 @@
       transition: background 0.15s ease, border-color 0.15s ease;
     }
 
+    .btn-reset-time {
+      gap: 3px;
+      padding: 3px 6px;
+    }
+
+    .btn-reset-time .reset-icon {
+      color: var(--text-secondary);
+      font-size: 12px;
+      line-height: inherit;
+    }
+
+    .btn-reset-time .yt-time-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      line-height: inherit;
+      padding: 0;
+      background: transparent;
+      color: inherit;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn-reset-time:hover,
     .btn-change-url:hover {
       background: var(--btn-hover);
       border-color: var(--border-strong);
     }
 
+    .btn-reset-time:focus-visible,
     .btn-change-url:focus-visible {
       outline: 2px solid var(--border-focus);
       outline-offset: 1px;
@@ -835,32 +864,6 @@
     @keyframes spamPulse {
       0% { background: #e8a43f; transform: scale(0.96); }
       100% { background: #b9751d; transform: scale(1); }
-    }
-
-    .yt-btn-reset {
-      grid-column: 1 / -1;
-      min-height: 0;
-      padding: 2px 6px;
-      line-height: 1.15;
-      background: var(--btn-bg);
-      color: var(--btn-text);
-      border-color: var(--border-strong);
-    }
-
-    .yt-btn-reset:hover {
-      background: var(--btn-hover);
-    }
-
-    .yt-time-chip {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 700;
-      line-height: 1.15;
-      padding: 0 4px;
-      border-radius: 3px;
-      background: rgba(0, 0, 0, 0.25);
-      color: inherit;
-      font-variant-numeric: tabular-nums;
     }
 
     /* ============================================================
@@ -1312,9 +1315,23 @@
       font-size: 11.5px; /* 88.5% of 13px (>=80%) */
     }
 
+    .board[data-cols="4"] .btn-reset-time,
     .board[data-cols="4"] .btn-change-url {
       font-size: 10.5px; /* 91.3% of 11.5px (>=80%) */
       padding: 2px 6px;
+    }
+
+    .board[data-cols="4"] .btn-reset-time {
+      padding: 2px 5px;
+      gap: 2px;
+    }
+
+    .board[data-cols="4"] .btn-reset-time .reset-icon {
+      font-size: 11px;
+    }
+
+    .board[data-cols="4"] .btn-reset-time .yt-time-chip {
+      font-size: 10px; /* 90.9% of 11px (>=80%) */
     }
 
     .board[data-cols="4"] .btn-open-ext {
@@ -1352,11 +1369,6 @@
       gap: 6px;
     }
 
-    .board[data-cols="4"] .audio-badge {
-      font-size: 10px; /* 90.9% of 11px (>=80%) */
-      padding: 2px 5px;
-    }
-
     .board[data-cols="4"] .audio-filename,
     .board[data-cols="4"] .audio-clock {
       font-size: 11px; /* 91.7% of 12px (>=80%) */
@@ -1384,17 +1396,6 @@
       min-height: 31px;
       padding: 4px 6px;
       gap: 3px;
-    }
-
-    .board[data-cols="4"] .yt-btn-reset {
-      min-height: 0;
-      padding: 2px 5px;
-      line-height: 1.15;
-    }
-
-    .board[data-cols="4"] .yt-time-chip {
-      font-size: 10px; /* 90.9% of 11px (>=80%) */
-      padding: 0 4px;
     }
 
     .board[data-cols="4"] .yt-error-banner {
@@ -1431,9 +1432,23 @@
       gap: 2px;
     }
 
+    .board[data-cols="5"] .btn-reset-time,
     .board[data-cols="5"] .btn-change-url {
       font-size: 9.5px; /* 82.6% of 11.5px (>=70%) */
       padding: 2px 5px;
+    }
+
+    .board[data-cols="5"] .btn-reset-time {
+      padding: 2px 4px;
+      gap: 2px;
+    }
+
+    .board[data-cols="5"] .btn-reset-time .reset-icon {
+      font-size: 10px;
+    }
+
+    .board[data-cols="5"] .btn-reset-time .yt-time-chip {
+      font-size: 9px; /* 81.8% of 11px (>=70%) */
     }
 
     .board[data-cols="5"] .btn-open-ext {
@@ -1471,11 +1486,6 @@
       gap: 4px;
     }
 
-    .board[data-cols="5"] .audio-badge {
-      font-size: 9px; /* 81.8% of 11px (>=70%) */
-      padding: 1px 4px;
-    }
-
     .board[data-cols="5"] .audio-filename,
     .board[data-cols="5"] .audio-clock {
       font-size: 10px; /* 83.3% of 12px (>=70%) */
@@ -1505,17 +1515,6 @@
       gap: 3px;
     }
 
-    .board[data-cols="5"] .yt-btn-reset {
-      min-height: 0;
-      padding: 1.5px 4px;
-      line-height: 1.15;
-    }
-
-    .board[data-cols="5"] .yt-time-chip {
-      font-size: 9px; /* 81.8% of 11px (>=70%) */
-      padding: 0 3px;
-    }
-
     .board[data-cols="5"] .yt-error-banner {
       font-size: 9.5px;
       padding: 4px 7px;
@@ -1529,10 +1528,6 @@
         font-size: 11.5px;
         padding: 4px 6px;
         gap: 4px;
-      }
-      .board[data-cols="3"] .yt-btn-reset {
-        min-height: 0;
-        padding: 2px 5px;
       }
     }
 
@@ -1593,7 +1588,7 @@
   <div id="url-modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="url-modal-title">
     <div class="modal-card">
       <div class="modal-header">
-        <h2 id="url-modal-title" class="modal-title">變更音效來源</h2>
+        <h2 id="url-modal-title" class="modal-title">變更來源</h2>
         <button id="url-modal-close" type="button" class="modal-close" aria-label="關閉">&times;</button>
       </div>
       <div class="modal-body">
@@ -2473,29 +2468,34 @@
         titleWrap.appendChild(titleEl);
         titleWrap.appendChild(hintToast);
 
+        const ytInfo = paneData.localAudioName ? null : parseYouTubeUrl(paneData.url);
+        const isDirectAudio = !paneData.localAudioName && !ytInfo && isDirectAudioUrl(paneData.url);
+        const hasResetTime = Boolean(paneData.localAudioName || ytInfo || isDirectAudio);
+
         const headerActions = document.createElement('div');
         headerActions.className = 'pane-header-actions';
+
+        if (hasResetTime) {
+          const resetBtn = document.createElement('button');
+          resetBtn.type = 'button';
+          resetBtn.id = `yt-reset-btn-${index}`;
+          resetBtn.className = 'btn-reset-time';
+          resetBtn.title = '變更重設時間點';
+          resetBtn.setAttribute('aria-label', `變更重設時間點（目前 ${formatTimestamp(paneData.resetTime)}）`);
+          resetBtn.innerHTML = `<span class="reset-icon" aria-hidden="true">↻</span><span class="yt-time-chip" id="yt-time-chip-${index}">${formatTimestamp(paneData.resetTime)}</span>`;
+          resetBtn.addEventListener('click', () => openTimeModal(index));
+          ctrl.resetBtn = resetBtn;
+          ctrl.resetTimeChip = resetBtn.querySelector('.yt-time-chip');
+          headerActions.appendChild(resetBtn);
+        }
 
         const btnChangeUrl = document.createElement('button');
         btnChangeUrl.type = 'button';
         btnChangeUrl.id = `btn-change-url-${index}`;
         btnChangeUrl.className = 'btn-change-url';
-        btnChangeUrl.textContent = '變更音效來源';
+        btnChangeUrl.textContent = '變更來源';
         btnChangeUrl.addEventListener('click', () => openUrlModal(index));
         headerActions.appendChild(btnChangeUrl);
-
-        if (paneData.url) {
-          const extLink = document.createElement('a');
-          extLink.id = `btn-open-ext-${index}`;
-          extLink.className = 'btn-open-ext';
-          extLink.href = paneData.url;
-          extLink.target = '_blank';
-          extLink.rel = 'noopener noreferrer';
-          extLink.title = '在新分頁開啟網址（若網站限制內嵌可使用）';
-          extLink.setAttribute('aria-label', '在新分頁開啟網址');
-          extLink.textContent = '↗';
-          headerActions.appendChild(extLink);
-        }
 
         header.appendChild(titleWrap);
         header.appendChild(headerActions);
@@ -2518,11 +2518,10 @@
           return;
         }
 
-        const ytInfo = parseYouTubeUrl(paneData.url);
         if (ytInfo) {
           ctrl.mode = 'youtube';
           renderYouTubeBody(body, index, ytInfo, ctrl);
-        } else if (isDirectAudioUrl(paneData.url)) {
+        } else if (isDirectAudio) {
           ctrl.mode = 'audio';
           renderAudioBody(body, index, ctrl, {
             isLocal: false,
@@ -2683,19 +2682,10 @@
         spamBtn.title = '每次點擊立即回到重設時間點並直接播放（可連點）';
         spamBtn.textContent = '一直按一直爽';
 
-        const resetBtn = document.createElement('button');
-        resetBtn.type = 'button';
-        resetBtn.id = `yt-reset-btn-${index}`;
-        resetBtn.className = 'yt-btn yt-btn-reset';
-        resetBtn.innerHTML = `<span>變更重設時間點</span><span class="yt-time-chip" id="yt-time-chip-${index}">${formatTimestamp(paneData.resetTime)}</span>`;
-
         ctrl.playBtn = playBtn;
-        ctrl.resetBtn = resetBtn;
-        ctrl.resetTimeChip = resetBtn.querySelector('.yt-time-chip');
 
         controls.appendChild(playBtn);
         controls.appendChild(spamBtn);
-        controls.appendChild(resetBtn);
         wrap.appendChild(stage);
         wrap.appendChild(controls);
         body.appendChild(wrap);
@@ -2801,8 +2791,6 @@
           }
         });
 
-        resetBtn.addEventListener('click', () => openTimeModal(index));
-
         if (info.isLocal) {
           loadLocalAudioBlob(index).then((blob) => {
             if (paneControllers[index] !== ctrl) return;
@@ -2864,19 +2852,10 @@
         spamBtn.title = '每次點擊立即回到重設時間點並直接播放（可連點）';
         spamBtn.textContent = '一直按一直爽';
 
-        const resetBtn = document.createElement('button');
-        resetBtn.type = 'button';
-        resetBtn.id = `yt-reset-btn-${index}`;
-        resetBtn.className = 'yt-btn yt-btn-reset';
-        resetBtn.innerHTML = `<span>變更重設時間點</span><span class="yt-time-chip" id="yt-time-chip-${index}">${formatTimestamp(paneData.resetTime)}</span>`;
-
         ctrl.playBtn = playBtn;
-        ctrl.resetBtn = resetBtn;
-        ctrl.resetTimeChip = resetBtn.querySelector('.yt-time-chip');
 
         controls.appendChild(playBtn);
         controls.appendChild(spamBtn);
-        controls.appendChild(resetBtn);
         wrap.appendChild(stage);
         wrap.appendChild(controls);
         body.appendChild(wrap);
@@ -2898,11 +2877,11 @@
         }
 
         function showYtError(code) {
-          let msg = `YouTube 播放錯誤（代碼 ${code}），可點擊右上角 ↗ 開啟或改換影片。`;
+          let msg = `YouTube 播放錯誤（代碼 ${code}），請點擊「變更來源」改換其他影片或音檔。`;
           if (code === 153 || window.location.protocol === 'file:') {
             msg = '錯誤 153：以 file:// 直接開啟時瀏覽器不會送出 HTTP Referer，YouTube 會拒絕嵌入播放。請透過啟動腳本開啟此頁。';
           } else if (code === 101 || code === 150) {
-            msg = '此 YouTube 影片擁有者禁止外部網站嵌入播放，請點右上角 ↗ 開啟或改換其他影片。';
+            msg = '此 YouTube 影片擁有者禁止外部網站嵌入播放，請點擊「變更來源」改換其他影片或音檔。';
           }
           errorBanner.textContent = msg;
           errorBanner.classList.add('is-visible');
@@ -2980,8 +2959,6 @@
             ctrl.pendingAutoPlay = true;
           }
         });
-
-        resetBtn.addEventListener('click', () => openTimeModal(index));
 
         ensureYouTubeApi((available) => {
           if (paneControllers[index] !== ctrl) return;
@@ -3521,6 +3498,9 @@
 
         if (ctrl && ctrl.resetTimeChip) {
           ctrl.resetTimeChip.textContent = formatTimestamp(parsed);
+        }
+        if (ctrl && ctrl.resetBtn) {
+          ctrl.resetBtn.setAttribute('aria-label', `變更重設時間點（目前 ${formatTimestamp(parsed)}）`);
         }
 
         if (ctrl && !ctrl.isPlaying) {
